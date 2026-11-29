@@ -60,6 +60,25 @@ Item(Modifier.couiButtonFeedback(CouiTheme.isDark, source, enabled, list = true)
 
 - **避坑**：`steps` 只计端点**之间**点数（`0f..4f` 要 5 档传 `steps = 3`）；隐藏刻度设 `showTickMarks = false` 并保留 `steps`，删 `steps` 会失量化步进。
 
+## ConicGlowProgressBar
+
+**API 33+**（无需 `CouiBackdrop`）。面向流体云深色卡片，需处理低版本门控及可选的 `CouiConicProgressRenderer` 创建失败降级：
+
+```kotlin
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    ConicGlowProgressBar(Modifier.fillMaxWidth().height(48.dp), progress = fraction, playing = playing,
+        onSeek = { next -> seekTo(next) },
+        elapsedText = { p -> formatTime((p * durationSeconds).toLong()) }, durationText = totalText)
+} else { /* 宿主替代进度条 */ }
+```
+
+### 避坑
+
+- **`onSeek` 非逐帧回调**：仅在点击动画到达、慢拖松手或快甩惯性结束时提交一次（键盘/无障碍即时提交）；省略 `onSeek` 为只读，保留 `onSeek` 且 `enabled = false` 为禁用态。
+- **`elapsedText` 必读入参 `p`**：拖动与惯性期间组件仅通过该回调参数提供预览进度；直接读取外部 `fraction` 会导致时间不随手变化。
+- **裁剪与浅色表面**：锥光会画到轨道外，裁剪应加在有留白的外层卡片；浅色底面改传 `CouiConicProgressDefaults.trackColor(dark = false)` 与 `CouiConicProgressDefaults.textStyle(CouiConicProgressDefaults.textColor(dark = false))`。
+- **`progress` 须有限且 Renderer 独立**：`NaN`/无穷大直接抛异常；预创建 `CouiConicProgressRenderer` 捕获编译失败时禁止跨节点复用。详见[锥光进度条](../../../docs/components/conic-glow-progress-bar.md)。
+
 ## ChipTabRow
 
 **API 34+**。放在背景源之外并留足投影空间；前置筛选菜单按钮放 `leadingAction` 避免切走分类：
