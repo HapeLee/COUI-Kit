@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -486,14 +487,22 @@ internal fun CouiMenuPopup(
     val density = LocalDensity.current
     val hostView = LocalView.current
     val boundary = LocalCouiMenuVisibleBounds.current
-    val contentBounds: (() -> IntRect?)? = remember(boundary, hostView) {
-        boundary?.let { { it.boundsInWindow(hostView) } }
+    val editorButton = anchor?.editorButtonMarginPx != null
+    val contentBounds: (() -> IntRect?)? = remember(boundary, hostView, anchor) {
+        if (editorButton) {
+            {
+                val host = boundary?.boundsInWindow(hostView)
+                val editor = anchor?.visibleWindowBounds
+                if (host != null && editor != null) editor.intersect(host) else editor ?: host
+            }
+        } else boundary?.let { { it.boundsInWindow(hostView) } }
     }
     val contentSizeLimit = if (contentBounds != null) Modifier.layout { measurable, constraints ->
         val bounds = contentBounds()
+        val verticalMargin = if (editorButton) 0 else 48.dp.roundToPx()
         val menuConstraints = if (bounds == null) constraints else constraints.copy(
             maxWidth = constraints.constrainWidth(bounds.width.coerceAtLeast(0)),
-            maxHeight = constraints.constrainHeight((bounds.height - 48.dp.roundToPx()).coerceAtLeast(0)),
+            maxHeight = constraints.constrainHeight((bounds.height - verticalMargin).coerceAtLeast(0)),
         )
         val placeable = measurable.measure(menuConstraints)
         layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
@@ -504,16 +513,17 @@ internal fun CouiMenuPopup(
         CouiMenuMotionPositionProvider(
             materialPositionProvider, motion,
             anchorPosition = { anchor?.positionInWindow },
-            visibleWindowBounds = { contentBounds?.invoke() ?: anchor?.visibleWindowBounds },
+            visibleWindowBounds = { anchor?.visibleWindowBounds },
             touchOffsetY = touchOffsetY,
             contentBounds = contentBounds,
+            editorButton = editorButton,
         )
     }
     val currentOnOutsideRequest by rememberUpdatedState(onOutsideRequest)
     Popup(
         popupPositionProvider = positionProvider,
         onDismissRequest = onDismissRequest,
-        properties = properties.withMenuInput(expanded),
+        properties = properties.withMenuInput(expanded, editorButton),
     ) {
         Box(
             modifier = Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
@@ -632,8 +642,12 @@ private fun CouiMenuPressedIndicator(
 }
 
 /** 展开时保留调用方的输入配置; 收起动画保留窗口, 但立即释放触摸和焦点。 */
-private fun PopupProperties.withMenuInput(expanded: Boolean): PopupProperties {
+private fun PopupProperties.withMenuInput(expanded: Boolean, editorButton: Boolean): PopupProperties {
     var flags = WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+    if (expanded && editorButton && focusable) {
+        // 便签的更多菜单使用 INPUT_METHOD_NOT_NEEDED，并允许窗口外的事件继续分发。
+        flags = flags or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+    }
     if (!expanded || !focusable) {
         flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
     }
@@ -672,7 +686,7 @@ private fun <T> CouiMenuRow(
     val selectedColor = LocalCouiMenuStyle.current.colors.primary
     val onSurfaceColor = LocalCouiMenuStyle.current.colors.onSurface
     val textColor = when {
-        !item.enabled -> onSurfaceColor.copy(alpha = 0.38f)
+        !item.enabled -> onSurfaceColor.copy(alpha = CouiMenuDefaults.disabledContentAlpha)
         item.selected -> selectedColor
         else -> onSurfaceColor
     }
@@ -779,7 +793,10 @@ private fun CouiMenuDivider() {
     )
 }
 
-/** 默认使用当前 COUI 主题；显式 style 优先。菜单独立管理窗口、输入和退场资源。 */
+/**
+ * 默认使用当前 COUI 主题；显式 style 优先。菜单独立管理窗口、输入和退场资源。
+ * themeTint 覆盖材质染色基准色（强度由库统一控制，Color.Transparent 关闭染色）。
+ */
 @Composable
 fun <T> Menu(
     modifier: Modifier = Modifier,
@@ -793,15 +810,18 @@ fun <T> Menu(
     anchor: CouiMenuAnchor? = null,
     headerText: String? = null,
     headerTextAlign: TextAlign = TextAlign.Center,
+    themeTint: Color = style.themeTint,
     onSpotlightDiagnostic: ((SpotlightDiagnostic) -> Unit)? = null,
 ) {
+    val resolvedStyle = if (themeTint == style.themeTint) style else style.copy(themeTint = themeTint)
     CompositionLocalProvider(
-        LocalCouiMenuStyle provides style,
+        LocalCouiMenuStyle provides resolvedStyle,
         LocalCouiMenuDiagnostic provides onSpotlightDiagnostic,
     ) {
         CouiMenuContent(
             expanded, onDismissRequest, items, onItemClick, modifier,
-            offset, properties, anchor, headerText, headerTextAlign, style.themeTint.alpha > 0f,
+            offset, properties, anchor, headerText, headerTextAlign,
+            resolvedStyle.themeTint.isSpecified && resolvedStyle.themeTint.alpha > 0f,
         )
     }
 }

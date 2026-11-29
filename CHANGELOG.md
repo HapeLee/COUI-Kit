@@ -17,6 +17,86 @@ COUI-Kit 处于早期预览阶段。本文记录公开 API、行为、接入和�
 - 现有调用无需修改。省略 `confirmAction` 是新增能力，三个操作齐全时的布局、配色与回调时机不变。
 - 本 fork 的库模块仍以 API 26 为最低系统；上游新组件的平台门槛见[兼容要求](docs/guide/compatibility.md#效果门槛)。
 
+## [0.0.1-alpha22] - 2026-11-28
+
+### 新增与改进
+
+- 优化 `BottomSheet` 打开性能与组件着色器资源复用。`CouiShadowRenderer` 改为复用无状态网格规范与静态 LUT 表，浮动表面焦散、无状态目标滤镜与跟手光（`Spotlight`）着色器改为按需惰性创建；面板纯背景采用按需离屏以削减重复全屏离屏缓冲，上圆角裁剪改为复用 `CouiShape` 同源单路径替代 `PathOperation.Union` 布尔运算，并收敛入场结束重组作用域与退场期顶栏点击防重。[Sheet 面板](docs/components/bottom-sheet.md)
+- 修复 `BottomSheet` 收起动画期间阻挡背景内容点击与焦点的问题。退场开始即释放窗口触摸与焦点，退场期间下层页面可正常点击、滚动及响应返回键，中途反向重开时立即恢复。
+
+### 升级说明
+
+- Alpha22 仅通过 JitPack 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:0.0.1-alpha22`。`coui-material3` 和 `coui-icons` 请同步升级到同一版本。[JitPack 接入](docs/guide/getting-started.md#jitpack)
+
+## [0.0.1-alpha21] - 2026-11-26
+
+### 新增与改进
+
+- 修复 `Dialog` 和 `InputDialog` 的长正文滚动布局。标题和底部操作区保持固定，说明文字和自定义内容共用滚动区。[弹窗](docs/components/dialog.md)
+- 为缩放显隐动效增加随系统材质设置启用的前景模糊，并接入 `FloatingToolbar`。自绘组件可通过 `CouiScaleVisibilityState.foregroundBlurEffect` 将效果应用到前景图层。[缩放显隐](docs/effects/motion.md#缩放显隐)
+- 为 `NavigationBar` 增加整栏 `visible` 控制。胶囊和两侧附件在原位一起缩放显隐，收起时立即停用交互并保留底栏占位。[底栏](docs/components/navigation-bar.md)
+
+### 升级说明
+
+- Alpha21 通过 JitPack 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:0.0.1-alpha21`。`coui-material3` 和 `coui-icons` 请同步升级到同一版本。[JitPack 接入](docs/guide/getting-started.md#jitpack)
+
+## [0.0.1-alpha20] - 2026-11-26
+
+### 新增与改进
+
+- 新增悬浮操作栏 `FloatingToolbar`（Android 14 / API 34+），支持 `CouiFloatingToolbarItem` 列表动态增删回弹、宽度不足时自动收进“更多”溢出菜单、整栏 `visible` 缩放显隐、跟手形变与单项反馈。内置 `WindowInsets.tappableElement` 安全区及悬浮留白，支持通过 `style` 与 `themeTint` 配置玻璃材质或纯色外观，且 `themeTint` 同步作用于溢出菜单。[悬浮操作栏](docs/components/floating-toolbar.md)
+- 新增缩放显隐动效入口 `rememberCouiScaleVisibility`、`Modifier.couiScaleVisibility` 与 `CouiScaleVisibilityState`，供同一绘制主体在显示与退场期间同步驱动双轴缩放和透明度。[运动与输入](docs/effects/motion.md)
+- 优化 Material 3 强调色映射：`CouiMaterial3Style` 新增 `useHctColors`（默认 `true`），默认基于宿主 `primary` 生成 HCT 强调色——`accent`（菜单选中文字、光标等）增强彩度并保留原色调，搭配白色前景的实色控件与复选框使用按浅/深模式固定色调的 `controlAccent`。传入 `useHctColors = false` 可直接沿用 Material 3 原始强调色。[外观与预设](docs/guide/appearance.md#接入-material-3)
+- 优化 `Dialog` 按钮配色：`CouiDialogActionStyle.Primary` 省略 `colors` 时默认采用主题强调填色（`controlAccent`），不再强制传入 `colors`；普通按钮在纯色面板和已染色模糊面板上透出底色（浅色压暗、深色提亮），关闭模糊染色时保留原生半透明白底。[弹窗](docs/components/dialog.md#多操作主操作配色与自定义正文)
+- `CouiColorScheme` 新增 `controlAccent` 角色（缺省回退至 `accent`），`Dialog` 主操作、默认 `Fab`、`NavigationBar` 有色附件、`Switch`、`Slider`、`RadioButton` 与 `SingleChoiceDialog` 单选框统一使用该角色。
+- `Modifier.couiToolbarFeedback` 新增可选的 `pressFeedback` 与 `maskInset` 参数，支持按压波纹与蒙版外扩；同步更新相关组件文档、外观指南与 `coui-kit` 外部接入 Skill。
+
+### 升级说明
+
+- `CouiMaterial3Style()` 默认启用 HCT 强调色增强；如需继续直接沿用 Material 3 原始 `primary`（深色复选框取 `inversePrimary`），在初始化时改为 `Coui.initialize(defaultStyle = CouiMaterial3Style(useHctColors = false))`。
+- `CouiDialogActionStyle.Primary` 已支持省略 `colors` 跟随主题，现有显式传入 `CouiDialogDefaults.primaryActionColors(accent)` 的调用仍可沿用并保持优先。
+- Alpha20 通过 Maven Central 与 JitPack 发布，坐标分别为 `io.github.itoseo:coui:0.0.1-alpha20` 与 `com.github.itoseo.coui-kit:coui:0.0.1-alpha20`；使用 `coui-material3` 或 `coui-icons` 时请同步升级至同渠道 `0.0.1-alpha20`。
+
+## [0.0.1-alpha19] - 2026-11-24
+
+### 新增与改进
+
+- 重构 `NavigationBar` 左右附件配置，新增 `CouiNavigationBarAction`、`CouiNavigationBarActionStyle` 与 `CouiNavigationBarDefaults`（`material`、`transparentActionStyle`、`coloredActionStyle`）。两侧附件均支持独立选用默认透明、主题强调色或自定义外观（材质、投影、图标颜色、形状、光斑与悬停反馈），`visible` 控制融合收起动画，省略 `onClick` 时仅保留拖拽与光效。[底栏用法](docs/components/navigation-bar.md#左右附件)
+- `NavigationBar` 新增 `material` 参数用于定制中间胶囊材质（与 `lightColor`、`themeTint` 共同仅作用于中间胶囊）；同步更新底栏组件文档、外观染色说明与 `coui-kit` 外部接入 Skill。
+
+### 升级说明
+
+- 升级时将 `NavigationBar` 原有的 `leftIcon`、`rightIcon`、`leftDescription`、`rightDescription`、`leftVisible`、`rightVisible`、`onLeftClick`、`onRightClick` 迁入 `leftAction` / `rightAction`（`CouiNavigationBarAction`）；将 `rightContainerColor` 传给 `CouiNavigationBarDefaults.coloredActionStyle(containerColor = …)`；将 `circleShape` 移入各侧的 `style.shape`。中间胶囊统一使用 `CouiCapsuleShape`，升级时删除 `capsuleShape` 实参。保留附件配置并将其 `visible` 设为 `false` 可播放收起动画，传 `null` 会直接移除附件。
+- Alpha19 通过 JitPack 发布，坐标为 `com.github.itoseo.coui-kit:coui:0.0.1-alpha19`；使用 `coui-material3` 或 `coui-icons` 时请同步升级至 `0.0.1-alpha19`。
+
+## [0.0.1-alpha18] - 2026-11-24
+
+### 新增与改进
+
+- 为单选弹窗 `SingleChoiceDialog` 新增可选的 `message` 参数。说明文字显示在标题下方，与选项一起滚动，标题和底部操作区保持固定。[弹窗](docs/components/dialog.md#单选弹窗)
+- 修复 Nav3 预测性返回的窗口圆角读取兼容性。窗口圆角 API 不可用时，沿用系统圆角资源。
+
+### 升级说明
+
+- Alpha18 通过 JitPack 发布。升级时，在 `settings.gradle.kts` 中添加 JitPack 仓库，将已使用的 COUI 模块统一切换到 `com.github.itoseo.coui-kit`，版本设为 `0.0.1-alpha18`。[快速开始](docs/guide/getting-started.md#jitpack)
+- 核心库坐标为 `com.github.itoseo.coui-kit:coui:0.0.1-alpha18`。如使用 `coui-material3` 或 `coui-icons`，请同步切换到同一渠道和版本。
+
+## [0.0.1-alpha17] - 2026-11-24
+
+### 新增与改进
+
+- 新增单选弹窗 `SingleChoiceDialog`，保持标题与底部操作区固定，中间列表独立滚动。支持通过 `CouiSingleChoiceItem` 配置行首图标与禁用态，并支持 0 至 4 行底部操作按钮。[弹窗](docs/components/dialog.md#单选弹窗)
+- 新增 Nav3 预测性返回转场 `PredictiveBackNavDisplay` 与 `CouiBackPreset` 预设，支持 `AOSP` 跟手圆角卡片缩放和 `CHATGPT` 水平共享轴转场，兼容多标签与分栏场景。[Nav3 页面转场](docs/components/predictive-back.md)
+- 统一全库中性模糊材质的主题染色管道，所有组件共用保亮度染色算法与库内固定强度。为 `Dialog` 系列、`Menu`、`SearchBar`、`MessageInputBar`、`SegmentedControl`、`ChipTab` 系列、顶栏组件及 `rememberCouiMaterialEffect` 统一补全或规范 `themeTint` 参数；菜单染色收敛至 AGSL 内部执行。[外观与预设](docs/guide/appearance.md#背景材质染色)
+- 修复 `CouiGradientBlur` 的渐变模糊边界问题，避免屏幕外透明外沿拉低边界 alpha，防止顶边透出未模糊正文或产生外溢不透明边，并优化全高渐隐曲线的边界过渡。
+- 新增 `coui-kit` 外部接入 Agent Skill，并在 README 补充安装指令与推荐工具，方便外部项目通过 AI 辅助接入组件。[SKILL.md](skills/coui-kit/SKILL.md)
+
+### 升级说明
+
+- 如果在调用括号内按位置传入 `Dialog` 的 `content`、`ChipTabButton` 的 `icon`、`TopAppBarButton` 的 `content`、`TopAppBarSearch` 的 `title` 或 `Menu` 的 `onSpotlightDiagnostic`，请改用命名参数或尾随 lambda。
+- 开启 Material 3 适配后，弹窗、顶栏按钮、搜索栏、消息输入栏、分段选择器、分类栏、菜单、底栏和底部面板默认使用宿主 `surface` 作为材质染色基准色。传入 `themeTint = Color.Transparent` 或使用 `CouiTheme(materialTint = Color.Transparent)` 可关闭染色；自定义 `themeTint` 时，库会忽略颜色自身的 alpha 并应用统一强度。
+- 核心库 `coui` 新增 `androidx.navigation3:navigation3-ui:1.2.1` 的 API 依赖。`coui`、`coui-material3` 和 `coui-icons` 继续使用同一版本，升级后重新编译宿主模块。
+
 ## [0.0.1-alpha16] - 2026-11-23
 
 ### 新增与改进

@@ -18,6 +18,7 @@
 
 ## 依赖对齐
 
+- **Navigation 3**。[导航转场](../components/predictive-back.md)位于核心 `coui`，通过 API 依赖引入 `navigation3-ui`。传入的条目和分栏策略使用同一套 AndroidX 类型。
 - **Compose 传递依赖**。各库和 Demo 的 Compose 版本在[版本目录](../../gradle/libs.versions.toml)中显式声明。各库只发布自身的直接依赖及版本。宿主可使用自己的 BOM，最终版本以 Gradle 依赖解析结果为准。
 - **`DynamicAnimation` 依赖对齐**：核心库请求 AndroidX `DynamicAnimation` `1.1.0`（Gradle 按宿主依赖图解析版本，例如与同样请求 `1.1.0` 的 Material Components for Android 共用）；取消后重启行为见[主动控制运动](../effects/motion.md#主动控制运动)。
 - **可选 Material 3 与图标模块**：`coui-material3` 会传递引入同版本的 `coui` 与 Material 3；`CouiIcons` 位于可选的 `coui-icons` 模块（依赖 `coui` 读取主题，核心不依赖图标模块）。同时声明多个模块时必须保持相同版本；核心库本身不依赖 Material 3 或 Material Icons。
@@ -35,7 +36,7 @@
 | 普通弹窗 | 按库最低系统（API 26+）运行；窗口背景模糊归零只在 API 31+ 设置，材质弹窗另需 API 33。 |
 | [Sheet 面板 `BottomSheet`](../components/bottom-sheet.md) | 基础面板与顶部按钮支持 **API 26+**（按钮在 API 34 以下使用普通按钮样式）；面板材质需要 **API 33+** 和宿主窗口背景源，顶部按钮的浮动材质需要 **API 34+**。 |
 | 跟手光（`Spotlight`） | API 33 以下不提供 Shader 光效回调。 |
-| 浮动 `NavigationBar`、`Fab`、`TopAppBarButton`、顶栏展开式搜索、`ChipTab`、`SegmentedControl`、普通 Mesh 阴影 | 需要 **API 34+**（标记 `@RequiresApi(34)`）；调用前须检查系统版本，并处理 `renderer` 创建失败。 |
+| 浮动 `NavigationBar`、`Fab`、`FloatingToolbar`、`TopAppBarButton`、顶栏展开式搜索、`ChipTab`、`SegmentedControl`、普通 Mesh 阴影 | 需要 **API 34+**（标记 `@RequiresApi(34)`）；调用前须检查系统版本，并处理 `renderer` 创建失败。 |
 | [消息输入栏 `MessageInputBar`](../components/message-input-bar.md) | 需要 **API 34+** 和所属页面的不透明 SDR 正文背景源。输入栏补足底部导航栏占位，宿主页处理 IME 避让和其余安全区。 |
 | fast 胶囊 Shader 裁剪 | API 35+ 使用公开 `Canvas.clipShader`；API 34 保留 `RenderNode` / `RenderEffect` 承载。 |
 

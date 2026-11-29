@@ -1,6 +1,6 @@
 # 浮动表面
 
-浮动表面接口用于在单一渲染链中组合**背景采样材质、普通 Mesh 投影、caustic 外光晕、轮廓内晕与前景内容**，并支持多主体按 Z 分组与互相融合。需要现成控件时，优先使用[顶栏按钮](../components/top-app-bar.md)、[底栏](../components/navigation-bar.md)、[FAB](../components/fab.md)与[搜索栏](../components/search-bar.md)。
+浮动表面接口用于在单一渲染链中组合**背景采样材质、普通 Mesh 投影、caustic 外光晕、轮廓内晕与前景内容**，并支持多主体按 Z 分组与互相融合。需要现成控件时，优先使用[顶栏按钮](../components/top-app-bar.md)、[底栏](../components/navigation-bar.md)、[悬浮操作栏](../components/floating-toolbar.md)、[FAB](../components/fab.md)与[搜索栏](../components/search-bar.md)。
 
 - **平台门槛**：全部接口要求 Android 14（**API 34**）及以上，并需要覆盖**不透明 SDR 页面**的 `CouiBackdrop` 背景源。
 - **公开入口**：
@@ -96,7 +96,7 @@ fun FloatingSurfaceSample(
 | `CouiFloatingSurface.cornerWeight` | 无量纲权重（默认 `1f`） | 圆角矩形建议使用 `>= 2f`（例如 `2.5f`），并让传入的 `shape` 使用相同的半径与权重 |
 | `CouiFloatingSurface.alpha` / `visible` | `0f..1f` / `Boolean` | 控制该主体的显示透明度与参与绘制状态 |
 | `CouiFloatingShadow` | 长度均使用 **px** | `lightZ == 0f` 时保留基于设备显示尺寸计算的默认光源高度；`smoothCorner = true` 对应底栏 `SmoothCapsule` 投影轮廓 |
-| `CouiFloatingMaterial` | 各字段以公开声明为准（`edgeWidthDp` 为 **dp**，`blurRadius`/`extension` 等为 **px**） | 固定预设应从所属组件 `Defaults` 获取（如 `CouiFabDefaults`、`CouiSearchBarDefaults`、`CouiNavigationBarDefaults`） |
+| `CouiFloatingMaterial` | 各字段以公开声明为准（`edgeWidthDp` 为 **dp**，`blurRadius`/`extension` 等为 **px**） | 固定预设应从所属组件 `Defaults` 获取（如 `CouiFabDefaults`、`CouiSearchBarDefaults`、`CouiNavigationBarDefaults`）；`themeTint` 为染色基准色，忽略外部 alpha 并采用库内统一固定强度（`Color.Transparent` 或 `Color.Unspecified` 关闭染色） |
 
 ### 合成模式与扩展绘制
 

@@ -24,13 +24,17 @@ object CouiTopAppBarButtonDefaults {
 
     @RequiresApi(29)
     @Composable
-    fun style(dark: Boolean = CouiTheme.isDark, search: Boolean = false): CouiToolbarStyle {
+    fun style(
+        dark: Boolean = CouiTheme.isDark,
+        search: Boolean = false,
+        themeTint: Color = CouiTheme.materialTintFor(dark),
+    ): CouiToolbarStyle {
         val density = LocalDensity.current.density
         val contour = LocalCouiContourGlowEnabled.current
         val colors = CouiTheme.colorSchemeFor(dark)
         return CouiToolbarStyle(dark, circleShape, CouiCapsuleShape,
             material = { capsule ->
-                val material = systemMaterial(dark, capsule)
+                val material = systemMaterial(dark, capsule).copy(themeTint = themeTint)
                 if (search) material else material.copy(innerGlowAlpha = material.innerGlowAlpha * .85f)
             },
             shadow = { capsule -> shadow(dark, capsule, density, contour, search) },

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.effect.resolveCouiThemeTint
 import com.itos.coui.motion.CouiTouchMotion
 import com.itos.coui.shape.CouiCornerWeight
 import com.itos.coui.shape.CouiShape
@@ -93,6 +94,7 @@ internal fun couiMenuMaterial(
     val themeTint = LocalCouiMenuStyle.current.themeTint
     // 平台 RenderEffect 和 Gaussian 分支从 API 31 起可用；更低系统使用不透明的普通菜单。
     val materialSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val effectiveTint = if (themeTintEnabled) resolveCouiThemeTint(themeTint) else Color.Transparent
     val runtimeShaderSupported = Build.VERSION.SDK_INT >= 33
     val blurredBackdrop = rememberCouiMenuBlur(backdrop, surface)
     val backgroundLayer = rememberGraphicsLayer()
@@ -115,7 +117,7 @@ internal fun couiMenuMaterial(
     val edgeRadiusPx = LocalCouiMenuStyle.current.resolvedRadius.value * density.density
     val edgeWeight = (LocalCouiMenuStyle.current.shape as? CouiShape)?.cornerWeight ?: CouiCornerWeight
     val edge = if (runtimeShaderSupported) {
-        rememberCouiMenuEdge(dark, edgeRadiusPx, edgeWeight, mix, blend)
+        rememberCouiMenuEdge(dark, edgeRadiusPx, edgeWeight, mix, blend, effectiveTint)
     } else null
     if (materialSupported && !runtimeShaderSupported) {
         // shortcut: API 31–32 保留旧 Gaussian/Canvas 混合, 不视为厂商逐像素等价实现。
@@ -187,10 +189,10 @@ internal fun couiMenuMaterial(
             if (materialSupported && !runtimeShaderSupported) {
                 drawRect(mix, blendMode = BlendMode.Luminosity)
                 drawRect(blend, blendMode = BlendMode.Overlay)
-            }
-            if (materialSupported && themeTintEnabled) {
-                // 只引入页面色相, 保留材质亮度, 不让前景参与混色。
-                drawRect(themeTint, blendMode = BlendMode.Color)
+                if (effectiveTint.alpha > 0f) {
+                    // 只引入页面色相, 保留材质亮度, 不让前景参与混色。
+                    drawRect(effectiveTint, blendMode = BlendMode.Color)
+                }
             }
             if (materialSupported && edgeFadeLayer != null && blendProgress > 0f) {
                 val outline = shape.createOutline(size, layoutDirection, density)
