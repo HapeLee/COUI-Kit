@@ -2,6 +2,17 @@
 
 COUI-Kit 处于早期预览阶段。本文记录公开 API、行为、接入和兼容要求的变化。日期以提交合并时间为准；版本归档以真实 Git Tag 和发行产物为准。
 
+## [0.0.1-alpha23] - 2026-11-29
+
+### 新增与改进
+
+- 新增流体云锥光进度条 `ConicGlowProgressBar`（Android 13 / API 33+），支持只读展示、禁用态区分、点击弹簧跳转、慢拖松手与快甩惯性提交，以及随轨道同步横移的可选时间文案（`elapsedText`、`durationText`）；同步公开 `CouiConicProgressDefaults` 外观预设与独立绘制器 `CouiConicProgressRenderer`（支持提前捕获 `RuntimeShader` 初始化失败），并更新对应文档与 `coui-kit` 外部接入 Skill。[锥光进度条](docs/components/conic-glow-progress-bar.md)
+- 修复 `CouiOverscrollEffect` 在 ColorOS 像素拼接长截图下的越界回弹干扰：识别长截图注入的专用触摸来源后停止旧回弹并清除显示位移，使长截图手势及松手惯性正常滚动至内容边界而不触发越界回弹，下一次常规输入自动恢复。[边界回弹](docs/effects/overscroll.md)
+
+### 升级说明
+
+- Alpha23 仅通过 JitPack 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:0.0.1-alpha23`。`coui-material3` 和 `coui-icons` 请同步升级到同一版本。[JitPack 接入](docs/guide/getting-started.md#jitpack)
+
 ## [0.0.1-alpha22] - 2026-11-28
 
 ### 新增与改进
