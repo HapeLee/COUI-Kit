@@ -2,6 +2,18 @@
 
 COUI-Kit 处于早期预览阶段。本文记录公开 API、行为、接入和兼容要求的变化。日期以提交合并时间为准；版本归档以真实 Git Tag 和发行产物为准。
 
+## [0.0.1-alpha24] - 2026-12-01
+
+### 新增与改进
+
+- 为 `Menu` 新增 `showSelectionCheckmark` 参数重载（默认 `false` 保持主色高亮）：设为 `true` 时，选中项改用普通内容色与行尾勾且背景与相邻行一致（同时作用于主菜单与子菜单），带子菜单的父项保留展开图标，禁用的选中项不绘制勾仅保留行尾空间，左侧复选框仍由 `checked` 独立控制；同步更新组件文档与 `coui-kit` 外部接入 Skill（补充非单项 `Group` 首尾 `2.dp` 留白与按压遮罩覆盖规范）。[菜单](docs/components/menu.md)
+- 修复 `CouiScrollPhysics` 在长时间挂起恢复后可能产生 `NaN` 的滚动物理计算问题：合并双曲函数与衰减指数并修正越过目标点时的终止判定顺序。[边界回弹](docs/effects/overscroll.md)
+
+### 升级说明
+
+- `Menu` 原有调用签名保持不变，按需传入 `showSelectionCheckmark = true` 即可切换为行尾勾选中样式。
+- Alpha24 通过 Maven Central 与 JitPack 同步发布，坐标分别为 `io.github.itoseo:coui:0.0.1-alpha24` 与 `com.github.itoseo.coui-kit:coui:0.0.1-alpha24`；使用 `coui-material3` 或 `coui-icons` 时请同步升级至同渠道 `0.0.1-alpha24`。
+
 ## [0.0.1-alpha23] - 2026-11-29
 
 ### 新增与改进
