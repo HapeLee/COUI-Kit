@@ -107,7 +107,7 @@ fun FloatingSurfaceSample(
 ## 资源与错误
 
 - **状态更新与释放**：主题、轮廓、几何或位置变化后，更新当前节点传入的配置与 `surfaces()`；内部创建的 `shadowLayers`、`causticLayers`、`materialLayers` 与录制层随节点生命周期自动释放。
-- **平台门槛与构造失败**：`CouiFloatingRenderer` 在构造时即编译原生 `RuntimeShader`，不会在绘制时吞没错误。调用前须检查 **API 34+**。上方示例在 `remember` 中通过 `runCatching` 捕获构造异常，创建失败时交由宿主提供的 `errorContent` 显示替代 UI；不要在构造失败后继续创建并使用浮动表面。详见[资源与失败处理](backdrop.md#资源与失败处理)。
+- **平台门槛与构造失败**：调用前须检查 **API 34+**。`CouiFloatingRenderer` 首次构造时初始化该类型需要的着色程序，后续节点在同一进程内复用程序，各自持有投影缓存与图层。上方示例在 `remember` 中通过 `runCatching` 捕获构造异常，由宿主提供的 `errorContent` 显示替代 UI。详见[资源与失败处理](backdrop.md#资源与失败处理)。
 
 ## 公开入口
 

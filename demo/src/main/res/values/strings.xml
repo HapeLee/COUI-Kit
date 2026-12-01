@@ -77,6 +77,7 @@
     <string name="chip_tab_title">ChipTab</string>
     <string name="chip_category_number">Category %1$d</string>
     <string name="chip_enable">Enable ChipTab</string>
+    <string name="chip_compact_categories">Compact categories</string>
     <string name="chip_show_icon_button">Show icon tab</string>
     <string name="chip_solid_background">Solid background</string>
     <string name="chip_categories">Select category</string>
