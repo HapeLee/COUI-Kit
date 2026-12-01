@@ -19,6 +19,7 @@ Group(title = groupTitle, footer = note, colors = colors) {
 - **边距叠加**：`Group`、`Footer` 已带 `16.dp` 水平边距与组间距，父容器勿加同向 padding。
 - **禁用态文字未变灰**：`Item.enabled` 只控点击反馈，不改文字色；须手动按 `enabled` 切 `colors.title`/`colors.disabled`。
 - **双重反馈**：自定义 `toggleable`/`selectable`/`clickable` 行，省略 `Item.onClick`。带前导图标时给 `Divider` 设对齐标题起始边的 `startIndent`。
+- **多项分组首尾 `2.dp` 与遮罩覆盖**：非单项 `Group`（可见项 > 1）的首项顶部、尾项底部各加 `2.dp`（单项不加）。须将 `2.dp` 并入 `Item.contentPadding` 的 `top`/`bottom`，并在 `couiButtonFeedback`/交互 Modifier 之前叠加 `Modifier.defaultMinSize(minHeight = CouiPageDefaults.rowMinHeight + 2.dp)`；**禁在 `Group` 首尾放 `Spacer(2.dp)` 或给 `Item.modifier` 外加 `padding(top/bottom = 2.dp)`**，否则按压遮罩与点击热区留白缝（条件隐藏或展开子行时按当前可见首尾计算）。
 
 ## Switch
 

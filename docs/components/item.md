@@ -66,6 +66,7 @@ fun AboutRowExample(
 - **`contentPadding`**：控制行内留白，默认水平 `CouiPageDefaults.rowPadding`（`16.dp`）、垂直 `CouiPageDefaults.contentPadding`（`10.dp`）。
 - **`iconSize`**：控制左侧图标槽尺寸，默认 `CouiPageDefaults.iconSize`（`24.dp`），与文字间距为 `CouiPageDefaults.iconSpacing`（`16.dp`）。
 - **外部高度约束**：默认最小行高为 `CouiPageDefaults.rowMinHeight`（`48.dp`），外部可通过 `Modifier.height` 或 `Modifier.heightIn` 调整（与图标行对齐的分隔线计算见 [Divider](divider.md#与图标行对齐)）。
+- **多项分组首尾留白**：位于非单项 [Group](group.md#多项分组的首尾留白) 首项或尾项时，将额外的 `2.dp` 顶部/底部间距并入 `contentPadding` 并同步提高 `defaultMinSize(minHeight = CouiPageDefaults.rowMinHeight + 2.dp)`（位于 `couiButtonFeedback` 之前），使点击热区与按压遮罩覆盖到卡片边缘；单项分组不加。
 
 ## 配色与文字
 

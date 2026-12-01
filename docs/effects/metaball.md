@@ -59,7 +59,7 @@ fun MetaballPair(
 
 - **职责分离**：[运动与跟随回弹](motion.md)中的 `rememberCouiMetaballFollowingTranslation` 提供随位移跟随并在越界后释放回弹的位移值；滑动距离、布局、RTL、裁剪与手势均由宿主自行装配，库不提供侧滑容器、删除确认或业务提交。
 - **固定预设**：融合半径、跟随距离与回弹弹簧规格直接读取 `CouiSwipeRevealDefaults`。
-- **Demo 参考**：侧滑驱动效果见 Demo 的融合页（操作说明见 [Demo 指南](../guide/demo.md#主要示例)），宿主侧滑装配见 [DemoRecordSamples.kt](../../demo/src/main/java/com/itos/coui/demo/DemoRecordSamples.kt) 与 [DemoRecordSwipeRow.kt](../../demo/src/main/java/com/itos/coui/demo/DemoRecordSwipeRow.kt)。
+- 在 Demo 的融合页侧滑记录行可查看效果。宿主接入见 [DemoRecordSamples.kt](../../demo/src/main/java/com/itos/coui/demo/DemoRecordSamples.kt) 与 [DemoRecordSwipeRow.kt](../../demo/src/main/java/com/itos/coui/demo/DemoRecordSwipeRow.kt)。
 
 ## 公开入口
 

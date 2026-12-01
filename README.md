@@ -23,7 +23,7 @@ COUI-Kit 参考 ColorOS 17 的「凝光视效」，提供背景模糊、材质�
 
 ## Demo
 
-运行仓库中的 `demo` 模块，可按目录浏览组件与效果详情，并切换深浅色、Material 配色与外观预设。运行方式、操作说明及 CI 构建下载见 [Demo 指南](docs/guide/demo.md)。
+可以下载 Demo APK 体验组件与效果，也可以在 Android Studio 中运行示例。[Demo 指南](docs/guide/demo.md)
 
 ## 开始使用
 
@@ -113,7 +113,7 @@ dependencies {
 | [外观与预设](docs/guide/appearance.md)                    | 原生主题、M3 角色映射、主题优先级、插槽与染色规则              |
 | [宿主页面接入](docs/guide/secondary-pages.md)             | 在 Material / 自有布局中组合 COUI、Padding/Insets 与采样源分层 |
 | [兼容要求](docs/guide/compatibility.md)                   | 工具链基线、依赖对齐与各能力 Android 版本门槛                  |
-| [Demo 指南](docs/guide/demo.md)                           | 运行、签名配置与页面示例说明                                   |
+| [Demo 指南](docs/guide/demo.md)                           | 下载、运行与本地签名                                   |
 | [与原厂的定制差异](docs/guide/customizations.md)          | 相对参考版本的视觉与交互微调及作用范围                         |
 | [GitHub Packages 开发快照](docs/guide/github-packages.md) | 配置快照仓库、凭据与 CI 下载                                   |
 | [Agent Skill（coui-kit）](skills/coui-kit/SKILL.md)       | 供外部项目 AI 编程助手使用的组件接入与避坑指南                 |
