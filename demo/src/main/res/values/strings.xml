@@ -33,6 +33,7 @@
     <string name="menu_blur_summary">Turn off to use a solid background for the sample menus.</string>
     <string name="menu_anchors">Menu placement</string>
     <string name="menu_button_anchor">Anchor to button</string>
+    <string name="menu_selection_checkmark">Trailing selection checkmark</string>
     <string name="menu_touch_anchor">Opens where you tap the row.</string>
     <string name="menu_checkable">Checkboxes and divider</string>
     <string name="menu_show_details">Show details</string>
