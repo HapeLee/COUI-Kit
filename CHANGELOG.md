@@ -2,6 +2,18 @@
 
 COUI-Kit 处于早期预览阶段。本文记录公开 API、行为、接入和兼容要求的变化。日期以提交合并时间为准；版本归档以真实 Git Tag 和发行产物为准。
 
+## [0.0.1-alpha25] - 2026-12-02
+
+### 新增与改进
+
+- 优化组件性能：复用浮动表面与投影着色器，并按项稳定复用 `ChipTabRow` 渲染器，降低搜索框、底栏与 `ChipTab` 等组件的创建与重组开销。[浮动表面](docs/effects/floating-surfaces.md)
+- 修复关闭 `SearchBar` 后立即向下滑动出现顶栏无法折叠与模糊丢失的问题（#43），同时使顶栏渐进模糊随退场连续过渡，并同步更新组件文档与 `coui-kit` 外部接入 Skill。[折叠顶栏](docs/components/collapsing-app-bar.md)、[常驻搜索](docs/components/search-bar.md)
+
+### 升级说明
+
+- 无破坏性变更，直接升级版本号即可生效。
+- Alpha25 仅通过 JitPack 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:0.0.1-alpha25`。`coui-material3` 和 `coui-icons` 请同步升级到同一版本。[JitPack 接入](docs/guide/getting-started.md#jitpack)
+
 ## [0.0.1-alpha24] - 2026-12-01
 
 ### 新增与改进
