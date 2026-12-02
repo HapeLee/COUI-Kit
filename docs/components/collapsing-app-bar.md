@@ -181,9 +181,9 @@ fun CollapsingSearchPageExample(
   - 如需 COUI 弹性过界回弹与同帧触边交接，可将 `verticalScroll` 替换为 [couiVerticalScroll](../effects/overscroll.md)。
   - 若宿主换用 COUI [Scaffold](scaffold.md)，横向安全区与默认 `backdrop` 均由容器自动处理，可省略顶栏上的横向 `windowInsetsPadding` 和手动 `.couiBackdrop(backdrop)`。
 - **搜索遮罩与无障碍控制**：
-  - `CollapsingTopAppBar` 与 `SearchBar` 共享同一个 `search` 状态。展开搜索前会记录恢复位置（完全折叠时恢复折叠，其余恢复展开），且搜索激活期间锁定顶栏普通滚动。
+  - `CollapsingTopAppBar` 与 `SearchBar` 共享同一个 `search` 状态。展开搜索前会记录恢复位置（完全折叠时恢复折叠，其余恢复展开），`search.active` 期间锁定顶栏普通滚动，退场视觉回位后同帧释放顶栏滚动与底层正文交互。
   - 仅靠 `alpha = 0f` **无法**阻止触摸或焦点穿透。`search.active` 为 `true` 时，必须同步禁用底层正文的滚动、点击和焦点，并附加 `Modifier.clearAndSetSemantics {}` 移除无障碍子树。
-  - 上层结果容器在 `search.active` 期间保持组合以播放退场动画，交互权限应绑定到 `search.expanded`（退场期间不可点击且清除语义）。更多输入与返回规则见[常驻搜索](search-bar.md)。
+  - 上层结果容器在 `search.active` 期间保持组合以播放退场动画，交互权限（含结果列表自身滚动）应绑定到 `search.expanded`（退场期间不可点击、不可滚动且清除语义）。更多输入与返回规则见[常驻搜索](search-bar.md)。
 
 ### 仅显示标题（无搜索槽）
 
