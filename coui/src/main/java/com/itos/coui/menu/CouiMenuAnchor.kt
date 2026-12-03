@@ -18,7 +18,9 @@ import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 
 /** 菜单与宿主共用的锚点。设置行跟随触点，编辑工具栏跟随按钮边界。 */
@@ -78,6 +80,14 @@ class CouiMenuAnchor internal constructor(
 fun rememberCouiMenuAnchor(): CouiMenuAnchor {
     val view = LocalView.current
     return remember(view) { CouiMenuAnchor(view) }
+}
+
+/** 相对触发控件居中对齐的菜单锚点，横向避开 [horizontalMargin] 与刘海安全区，纵向留出默认 8dp 间距。 */
+@Composable
+fun rememberCouiMenuAnchor(horizontalMargin: Dp): CouiMenuAnchor {
+    val view = LocalView.current
+    val marginPx = with(LocalDensity.current) { horizontalMargin.roundToPx() }
+    return remember(view, marginPx) { CouiMenuAnchor(view, editorButtonMarginPx = marginPx) }
 }
 
 /** 挂在触发行或其容器上, 仅观察触点, 不消费事件或替代 clickable。 */

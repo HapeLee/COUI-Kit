@@ -6,11 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.itos.coui.layout.CouiPageDefaults
@@ -21,75 +23,85 @@ import com.itos.coui.theme.CouiTheme
 import kotlin.math.roundToInt
 
 /**
- * 输入框的配色角色。卡片底色与同页分组卡片同源，但没有沿用页面色板类型：
- * 输入组件族和其它组件一样持有自己的角色，不依赖 `layout` 的页面类型。
+ * 输入行的配色角色。输入行本身不绘制卡片背景，通常放入 [com.itos.coui.layout.Group] 与同页卡片统一呈现。
  * 需要强调色与主题不一致时，在 [CouiTextFieldDefaults.colors] 的结果上 `copy`。
  */
 @Immutable
 data class CouiTextFieldColors(
-    /** 卡片底色；下划线等无底色样式由宿主显式传透明。 */
-    val container: Color,
-    /** 输入的正文。 */
+    /** 输入正文。 */
     val text: Color,
     /** 占位提示。 */
     val placeholder: Color,
-    /** 标签文字。 */
-    val label: Color,
     /** 光标。 */
     val cursor: Color,
-    /** 禁用时的正文、占位提示与标签。 */
+    /** 禁用时的正文与占位提示。 */
     val disabled: Color,
 )
 
 /**
- * 输入框的固定度量与预设。外部尺寸与页面留白由调用方的 Modifier 提供，组件只给出最小高度。
- * 配色从当前主题的 `card`、`onSurface`、`onSurfaceVariant` 与 `accent` 解析，不创建主题作用域。
+ * 输入行与前置选择器的固定度量与预设。
+ * 卡片外壳由 [com.itos.coui.layout.Group] 或外部 Modifier 提供，组件只负责行内留白、最小高度与排版配色。
  */
 object CouiTextFieldDefaults {
-    /** 单行输入的最小高度；字号放大或多行内容会继续撑高。 */
+    /** 单行输入的最小高度；多行或放大字号时会继续撑高。 */
     val minHeight = 52.dp
 
-    /** 卡片内留白；水平方向复用页面分组的行留白，保证同页文字起始边一致。 */
+    /** 行内留白；水平方向与分组行一致，垂直方向使 24dp 图标在首行居中。 */
     val contentPadding = PaddingValues(horizontal = CouiPageDefaults.rowPadding, vertical = 14.dp)
 
-    /** 图标槽与输入区之间的间距。槽位内容尺寸由调用方决定。 */
+    /** 槽位与输入区之间的间距（对应联系人编辑页图标及竖线到输入区的 12dp 间距）。 */
     val slotSpacing = 12.dp
 
-    /** 与 [CouiPageDefaults.shape] 同一条平滑圆角，字段和分组卡片使用一致的轮廓。 */
-    val shape: Shape = CouiPageDefaults.shape
+    /** 带 24dp 前导图标的多行输入卡片内，`Divider(startIndent = ...)` 与首行文字对齐的缩进。 */
+    val iconDividerIndent = CouiPageDefaults.rowPadding + CouiPageDefaults.iconSize + slotSpacing
 
-    /** 默认正文及空态标签字号，也是相对字号的基准。 */
-    val labelSize = 16.sp
+    internal val selectorMinWidth = 37.dp
+    internal val selectorMaxWidth = 105.dp
+    internal val selectorDividerWidth = 1.dp
+    internal val selectorDividerHeight = 14.dp
 
-    /** 标签浮动到输入上方的字号。 */
-    val floatingLabelSize = 12.sp
-
-    /** 标签空态位置的额外顶端留白，受卡片可用高度约束。 */
-    val labelShift = 8.dp
+    internal fun selectorIndicatorColor(dark: Boolean): Color =
+        Color(if (dark) 0x40FFFFFF else 0x29000000)
 
     @Composable
     fun colors(dark: Boolean = CouiTheme.isDark): CouiTextFieldColors {
         val theme = CouiTheme.colorSchemeFor(dark)
         // 禁用强度与页面禁用文字一致，避免同一页出现两种淡化程度。
-        return CouiTextFieldColors(container = theme.card, text = theme.onSurface,
-            placeholder = theme.onSurfaceVariant, label = theme.onSurfaceVariant,
-            cursor = theme.accent, disabled = theme.onSurface.copy(alpha = .3f))
+        return CouiTextFieldColors(
+            text = theme.onSurface,
+            placeholder = theme.onSurfaceVariant,
+            cursor = theme.accent,
+            disabled = theme.onSurface.copy(alpha = .3f),
+        )
     }
 
     /**
-     * 输入与占位提示共用的排版：16sp、系统无衬线、常规字重，行距与列表主文字一致。
-     * 需要和输入框对齐的前缀、计数器等文字可使用同一样式。
+     * 输入正文、占位提示与前置选择器共用的排版：16sp、常规字重、列表主文字行距，字体族跟随当前主题。
      */
     @Composable
     fun textStyle(): TextStyle {
         val configuration = LocalConfiguration.current
         val density = LocalDensity.current
-        return remember(configuration, density) {
+        val family = CouiTheme.typography.body.fontFamily
+        val themedTypeface = family?.let {
+            LocalFontFamilyResolver.current.resolve(
+                fontFamily = it,
+                fontWeight = FontWeight.Normal,
+                fontSynthesis = FontSynthesis.None,
+            ).value as? Typeface
+        }
+        return remember(configuration, density, family, themedTypeface) {
             val weight = 400
-            val typeface = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), weight, false)
-            val pixels = with(density) { labelSize.toPx().roundToInt().toFloat() }
-            couiTextStyle(typeface, weight, pixels, couiLineSpacing(CouiTextKind.ItemTitle),
-                includeFontPadding = true, density = density).copy(fontFamily = FontFamily.SansSerif)
+            val typeface = themedTypeface ?: Typeface.create(
+                Typeface.create("sans-serif", Typeface.NORMAL),
+                weight,
+                false,
+            )
+            val pixels = with(density) { 16.sp.toPx().roundToInt().toFloat() }
+            couiTextStyle(
+                typeface, weight, pixels, couiLineSpacing(CouiTextKind.ItemTitle),
+                includeFontPadding = true, density = density,
+            ).copy(fontFamily = family ?: FontFamily.SansSerif)
         }
     }
 }

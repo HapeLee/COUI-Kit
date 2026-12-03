@@ -14,7 +14,7 @@ Scaffold(topBar = { TopAppBar(title = title) }, containerColor = CouiPageDefault
 
 - 普通 `Column` 配 `couiVerticalScroll` 时，`.padding(padding)` 与 `.consumeWindowInsets(padding)` **放在滚动之后**，否则内容无法滚入栏位下方。
 - 勿在 COUI 顶栏/底栏外重复加 `statusBarsPadding()` / `navigationBarsPadding()`。
-- 含输入框页面将 `imePadding()` 放在滚动容器**外侧**缩小视口。
+- 含输入框的边到边页面在滚动容器或 `Scaffold` **外侧**用 `Modifier.background(bg).windowInsetsPadding(rememberCouiImeInsets())` 缩小视口（自动临时切换 `adjustResize` 并防 `Menu` / 弹窗夺焦跳动；勿在未配 `adjustResize` 的 Activity 上裸加 `imePadding()`，否则会与系统 `ADJUST_PAN` 双重上移并在键盘上方露出空白带）。
 
 ## TopAppBar 与 TopAppBarSurface
 

@@ -1,17 +1,15 @@
-@file:Suppress("DEPRECATION") // 两个受控值重载保留 Foundation 的值与选区契约。
-
 package com.itos.coui.textfield
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -25,357 +23,276 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.toTextFieldBuffer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.AlignmentLine
-import androidx.compose.ui.layout.FirstBaseline
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
-import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.offset
-import androidx.compose.ui.util.lerp as lerpInt
 import com.itos.coui.theme.CouiTheme
 
 /**
- * 页面内的圆角输入框：卡片底色、无边框、标签、占位提示与前后图标槽。
- * 值、校验和提交由宿主持有；组件只渲染当前值、光标与局部焦点，点击卡片任意位置都会聚焦，
- * 槽位内的控件保留自己的点击。配色取 [CouiTextFieldColors]，不创建局部主题作用域。
+ * 无边框 COUI 输入行，通常放进 [com.itos.coui.layout.Group] 组成单行卡片或带分隔线的多行/可展开表单卡片；
+ * 也可配合外部 Modifier 单独使用。值、校验、展开与业务提交均由宿主持有。
  *
- * 空态文案分两层：[label] 是字段标题，[placeholder] 是输入区提示。
- * 只传 label 时它先在输入位置当大字提示，有内容后上浮并缩小；同时传 placeholder 时标签停在卡片顶部，
- * 输入区由 placeholder 提示，有内容后 placeholder 消失。
- * `useLabelAsPlaceholder = true` 时标签自己当占位提示，有内容后只隐藏视觉文案。
- * 空态以显示变换后的文本为准。标签优先作为字段的无障碍提示，独立占位提示按有效行数上限显示。
+ * 聚焦不画描边或底色变化，编辑态只由光标体现。点击输入行任意留白均可聚焦，
+ * [leading]、[prefix] 与 [trailing] 槽位内的可点击控件优先消费事件，不连带聚焦输入区；
+ * 图标尺寸与颜色由调用方决定，组件不创建局部主题作用域。
  *
- * 聚焦不画描边、不改底色，也不改标签颜色：编辑态的线索只有光标，其余外观保持不变。
- *
- * 单行时 `minLines` 与 `maxLines` 不参与布局；多行时按两者在最小高度内增长并在 `maxLines` 处滚动。
- * `enabled = false` 停止输入并改用禁用文字色，`readOnly = true` 仍可聚焦、选择与复制。
+ * [textStyle] 合并覆盖 [CouiTextFieldDefaults.textStyle]，文字颜色始终由 [colors] 控制。
+ * [placeholder] 按显示变换后的可见文本判断空态，同时写入编辑节点的无障碍提示；
+ * [minLines] 与 [maxLines] 须满足 `minLines > 0` 且 `maxLines >= minLines`，否则在入口抛出 `IllegalArgumentException`。
+ * 两者均为 `1` 时自动启用单行横向滚动模式；任一大于 `1` 时自动进入多行模式，超出 [maxLines] 后在输入区内部滚动。
+ * `enabled = false` 时停止输入、释放已有焦点并改用禁用文字色；`readOnly = true` 仍可聚焦、选择与复制。
  */
 @Composable
 fun TextField(
     modifier: Modifier = Modifier,
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String? = null,
-    label: String? = null,
-    useLabelAsPlaceholder: Boolean = false,
-    leading: (@Composable () -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
-    singleLine: Boolean = true,
     minLines: Int = 1,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    dark: Boolean = CouiTheme.isDark,
-    colors: CouiTextFieldColors = CouiTextFieldDefaults.colors(dark),
-    shape: Shape = CouiTextFieldDefaults.shape,
-    contentPadding: PaddingValues = CouiTextFieldDefaults.contentPadding,
-    textStyle: TextStyle = TextStyle.Default,
+    maxLines: Int = minLines,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    onTextLayout: (TextLayoutResult) -> Unit = {},
     interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush = SolidColor(colors.cursor),
+    dark: Boolean = CouiTheme.isDark,
+    colors: CouiTextFieldColors = CouiTextFieldDefaults.colors(dark),
+    contentPadding: PaddingValues = CouiTextFieldDefaults.contentPadding,
+    textStyle: TextStyle = TextStyle.Default,
+    placeholder: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    prefix: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
-    val resolvedStyle = resolvedTextFieldStyle(textStyle)
-    BasicTextField(value = value, onValueChange = onValueChange,
-        modifier = modifier.couiTextFieldSurface(shape, colors.container, label, placeholder),
-        enabled = enabled, readOnly = readOnly,
+    require(minLines > 0) { "minLines 必须大于 0，当前为 $minLines" }
+    require(maxLines >= minLines) { "maxLines ($maxLines) 不能小于 minLines ($minLines)" }
+    var ownsFocus by remember { mutableStateOf(false) }
+    ClearFocusOnDisable(enabled, ownsFocus)
+    val resolvedStyle = CouiTextFieldDefaults.textStyle().merge(textStyle)
+    val hint = placeholder?.takeIf { it.isNotEmpty() }
+    val singleLine = minLines == 1 && maxLines == 1
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier
+            .defaultMinSize(minHeight = CouiTextFieldDefaults.minHeight)
+            .onFocusChanged { ownsFocus = it.hasFocus }
+            .then(if (hint == null) Modifier else Modifier.semantics { hintText = hint }),
+        enabled = enabled,
+        readOnly = readOnly,
         textStyle = resolvedStyle.copy(color = if (enabled) colors.text else colors.disabled),
-        keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
-        singleLine = singleLine, minLines = minLines, maxLines = maxLines,
-        visualTransformation = visualTransformation, onTextLayout = onTextLayout,
-        interactionSource = interactionSource, cursorBrush = cursorBrush,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        visualTransformation = visualTransformation,
+        interactionSource = interactionSource,
+        cursorBrush = SolidColor(colors.cursor),
         decorationBox = { inner ->
-            val visibleTextIsEmpty = if (visualTransformation == VisualTransformation.None) value.isEmpty()
-                else remember(value, visualTransformation) {
+            val visibleTextIsEmpty = if (visualTransformation == VisualTransformation.None) {
+                value.isEmpty()
+            } else {
+                remember(value, visualTransformation) {
                     visualTransformation.filter(AnnotatedString(value)).text.isEmpty()
                 }
-            CouiTextFieldDecoration(label = label, visibleTextIsEmpty = visibleTextIsEmpty,
-                useLabelAsPlaceholder = useLabelAsPlaceholder, placeholder = placeholder,
-                enabled = enabled, textStyle = resolvedStyle, colors = colors,
-                leading = leading, trailing = trailing, contentPadding = contentPadding,
-                singleLine = singleLine, maxLines = maxLines, inner = inner)
-        })
+            }
+            CouiTextFieldDecoration(
+                placeholder = hint,
+                visibleTextIsEmpty = visibleTextIsEmpty,
+                enabled = enabled,
+                singleLine = singleLine,
+                maxPlaceholderLines = maxLines,
+                textStyle = resolvedStyle,
+                colors = colors,
+                contentPadding = contentPadding,
+                leading = leading,
+                prefix = prefix,
+                trailing = trailing,
+                inner = inner,
+            )
+        },
+    )
 }
 
 /**
- * 同一外观的选区重载：宿主持有文本、选区和光标位置，用于聚焦时全选、指定初始光标等场景。
- * 需要编辑事务或撤销栈时改用 [TextField] 的 `TextFieldState` 重载。
- */
-@Composable
-fun TextField(
-    modifier: Modifier = Modifier,
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
-    placeholder: String? = null,
-    label: String? = null,
-    useLabelAsPlaceholder: Boolean = false,
-    leading: (@Composable () -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    singleLine: Boolean = true,
-    minLines: Int = 1,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    dark: Boolean = CouiTheme.isDark,
-    colors: CouiTextFieldColors = CouiTextFieldDefaults.colors(dark),
-    shape: Shape = CouiTextFieldDefaults.shape,
-    contentPadding: PaddingValues = CouiTextFieldDefaults.contentPadding,
-    textStyle: TextStyle = TextStyle.Default,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    onTextLayout: (TextLayoutResult) -> Unit = {},
-    interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush = SolidColor(colors.cursor),
-) {
-    val resolvedStyle = resolvedTextFieldStyle(textStyle)
-    BasicTextField(value = value, onValueChange = onValueChange,
-        modifier = modifier.couiTextFieldSurface(shape, colors.container, label, placeholder),
-        enabled = enabled, readOnly = readOnly,
-        textStyle = resolvedStyle.copy(color = if (enabled) colors.text else colors.disabled),
-        keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
-        singleLine = singleLine, minLines = minLines, maxLines = maxLines,
-        visualTransformation = visualTransformation, onTextLayout = onTextLayout,
-        interactionSource = interactionSource, cursorBrush = cursorBrush,
-        decorationBox = { inner ->
-            val visibleTextIsEmpty = if (visualTransformation == VisualTransformation.None) value.text.isEmpty()
-                else remember(value, visualTransformation) {
-                    visualTransformation.filter(value.annotatedString).text.isEmpty()
-                }
-            CouiTextFieldDecoration(label = label, visibleTextIsEmpty = visibleTextIsEmpty,
-                useLabelAsPlaceholder = useLabelAsPlaceholder, placeholder = placeholder,
-                enabled = enabled, textStyle = resolvedStyle, colors = colors,
-                leading = leading, trailing = trailing, contentPadding = contentPadding,
-                singleLine = singleLine, maxLines = maxLines, inner = inner)
-        })
-}
-
-/**
- * 同一外观的宿主状态重载：编辑事务、撤销与光标由 [state] 持有，组件不复制文本。
- * `inputTransformation` 与 `outputTransformation` 直接交给 Foundation，用于长度、格式和掩码限制。
- * 键盘动作沿用 Foundation 的状态分支：只有默认动作回调，拿不到当前 ImeAction。
+ * 同一外观的宿主状态重载：编辑事务、选区、光标与撤销栈由 [state] 持有，组件不复制文本。
+ * [minLines] 与 [maxLines] 与值回调重载保持同一契约（两者均为 `1` 时自动单行，否则按起止行数自动多行并限制可见上限）；
+ * [inputTransformation] 与 [outputTransformation] 直接交给 Foundation，占位提示空态以 [outputTransformation] 变换后的可见文本为准。
  * 多行滚动位置由 [scrollState] 持有，需要与宿主滚动联动时自行创建并传入。
  */
 @Composable
 fun TextField(
     modifier: Modifier = Modifier,
     state: TextFieldState,
-    placeholder: String? = null,
-    label: String? = null,
-    useLabelAsPlaceholder: Boolean = false,
-    leading: (@Composable () -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
-    singleLine: Boolean = true,
     minLines: Int = 1,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    dark: Boolean = CouiTheme.isDark,
-    colors: CouiTextFieldColors = CouiTextFieldDefaults.colors(dark),
-    shape: Shape = CouiTextFieldDefaults.shape,
-    contentPadding: PaddingValues = CouiTextFieldDefaults.contentPadding,
-    textStyle: TextStyle = TextStyle.Default,
+    maxLines: Int = minLines,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
     inputTransformation: InputTransformation? = null,
     outputTransformation: OutputTransformation? = null,
-    onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
-    scrollState: ScrollState = rememberScrollState(),
     interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush = SolidColor(colors.cursor),
+    scrollState: ScrollState = rememberScrollState(),
+    dark: Boolean = CouiTheme.isDark,
+    colors: CouiTextFieldColors = CouiTextFieldDefaults.colors(dark),
+    contentPadding: PaddingValues = CouiTextFieldDefaults.contentPadding,
+    textStyle: TextStyle = TextStyle.Default,
+    placeholder: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    prefix: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
-    val resolvedStyle = resolvedTextFieldStyle(textStyle)
-    BasicTextField(state = state,
-        modifier = modifier.couiTextFieldSurface(shape, colors.container, label, placeholder),
-        enabled = enabled, readOnly = readOnly,
+    require(minLines > 0) { "minLines 必须大于 0，当前为 $minLines" }
+    require(maxLines >= minLines) { "maxLines ($maxLines) 不能小于 minLines ($minLines)" }
+    var ownsFocus by remember { mutableStateOf(false) }
+    ClearFocusOnDisable(enabled, ownsFocus)
+    val resolvedStyle = CouiTextFieldDefaults.textStyle().merge(textStyle)
+    val hint = placeholder?.takeIf { it.isNotEmpty() }
+    val singleLine = minLines == 1 && maxLines == 1
+    val lineLimits = if (singleLine) {
+        TextFieldLineLimits.SingleLine
+    } else {
+        TextFieldLineLimits.MultiLine(minHeightInLines = minLines, maxHeightInLines = maxLines)
+    }
+    BasicTextField(
+        state = state,
+        modifier = modifier
+            .defaultMinSize(minHeight = CouiTextFieldDefaults.minHeight)
+            .onFocusChanged { ownsFocus = it.hasFocus }
+            .then(if (hint == null) Modifier else Modifier.semantics { hintText = hint }),
+        enabled = enabled,
+        readOnly = readOnly,
         inputTransformation = inputTransformation,
         textStyle = resolvedStyle.copy(color = if (enabled) colors.text else colors.disabled),
-        keyboardOptions = keyboardOptions, onKeyboardAction = onKeyboardAction,
-        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine
-            else TextFieldLineLimits.MultiLine(minLines, maxLines),
-        onTextLayout = onTextLayout, scrollState = scrollState,
-        interactionSource = interactionSource, cursorBrush = cursorBrush,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = lineLimits,
+        scrollState = scrollState,
+        interactionSource = interactionSource,
+        cursorBrush = SolidColor(colors.cursor),
         outputTransformation = outputTransformation,
         decorator = { inner ->
-            val visibleTextIsEmpty = if (outputTransformation == null) state.text.isEmpty() else {
-                val buffer = state.toTextFieldBuffer()
-                with(outputTransformation) { buffer.transformOutput() }
-                buffer.length == 0
+            val visibleTextIsEmpty = if (outputTransformation == null) {
+                state.text.isEmpty()
+            } else {
+                remember(state.text, outputTransformation) {
+                    val buffer = state.toTextFieldBuffer()
+                    with(outputTransformation) { buffer.transformOutput() }
+                    buffer.length == 0
+                }
             }
-            CouiTextFieldDecoration(label = label, visibleTextIsEmpty = visibleTextIsEmpty,
-                useLabelAsPlaceholder = useLabelAsPlaceholder, placeholder = placeholder,
-                enabled = enabled, textStyle = resolvedStyle, colors = colors,
-                leading = leading, trailing = trailing, contentPadding = contentPadding,
-                singleLine = singleLine, maxLines = maxLines, inner = inner)
-        })
+            CouiTextFieldDecoration(
+                placeholder = hint,
+                visibleTextIsEmpty = visibleTextIsEmpty,
+                enabled = enabled,
+                singleLine = singleLine,
+                maxPlaceholderLines = maxLines,
+                textStyle = resolvedStyle,
+                colors = colors,
+                contentPadding = contentPadding,
+                leading = leading,
+                prefix = prefix,
+                trailing = trailing,
+                inner = inner,
+            )
+        },
+    )
 }
 
 @Composable
-private fun resolvedTextFieldStyle(textStyle: TextStyle): TextStyle {
-    val defaultStyle = CouiTextFieldDefaults.textStyle()
-    val style = defaultStyle.merge(textStyle)
-    if (!style.fontSize.isEm) return style
-    val size = with(LocalDensity.current) {
-        (defaultStyle.fontSize.toPx() * style.fontSize.value).toSp()
+private fun ClearFocusOnDisable(enabled: Boolean, ownsFocus: Boolean) {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(enabled) {
+        if (!enabled && ownsFocus) {
+            keyboard?.hide()
+            focusManager.clearFocus()
+        }
     }
-    return style.copy(fontSize = size)
 }
-
-private fun Modifier.couiTextFieldSurface(shape: Shape, color: Color, label: String?, placeholder: String?): Modifier {
-    val fieldName = label?.takeIf { it.isNotEmpty() } ?: placeholder?.takeIf { it.isNotEmpty() }
-    val surface = defaultMinSize(minHeight = CouiTextFieldDefaults.minHeight).clip(shape).background(color)
-    return if (fieldName == null) surface else surface.semantics { hintText = fieldName }
-}
-
-/** 浮动标签沿用 COUI 菜单按压指示的弹簧。 */
-private val LabelFloatSpec = spring<Float>(dampingRatio = 1f, stiffness = 1754.5962f)
 
 @Composable
 private fun CouiTextFieldDecoration(
-    label: String?,
-    visibleTextIsEmpty: Boolean,
-    useLabelAsPlaceholder: Boolean,
     placeholder: String?,
+    visibleTextIsEmpty: Boolean,
     enabled: Boolean,
+    singleLine: Boolean,
+    maxPlaceholderLines: Int,
     textStyle: TextStyle,
     colors: CouiTextFieldColors,
-    leading: (@Composable () -> Unit)?,
-    trailing: (@Composable () -> Unit)?,
     contentPadding: PaddingValues,
-    singleLine: Boolean,
-    maxLines: Int,
+    leading: (@Composable () -> Unit)?,
+    prefix: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?,
     inner: @Composable () -> Unit,
 ) {
-    val fieldLabel = label?.takeIf { it.isNotEmpty() }
-    val labelIsHint = useLabelAsPlaceholder && fieldLabel != null
-    val floatingLabel = fieldLabel.takeUnless { labelIsHint }
-    val inputHint = (if (labelIsHint) fieldLabel else placeholder)?.takeIf { it.isNotEmpty() }
-    val labelColor = if (enabled) colors.label else colors.disabled
-    val hintColor = when {
-        labelIsHint -> labelColor
-        enabled -> colors.placeholder
-        else -> colors.disabled
+    val direction = LocalLayoutDirection.current
+    val placeholderColor = if (enabled) colors.placeholder else colors.disabled
+    val topPadding = contentPadding.calculateTopPadding()
+    val bottomPadding = contentPadding.calculateBottomPadding()
+    val symmetricVertical = minOf(topPadding, bottomPadding)
+    // 单行把对称垂直留白留在文本区，让前置选择器与尾部按钮在 52dp 行高内保留充足点击区；
+    // 非对称差值（如多项分组首尾 +2dp）保留在整行 Row，使槽位与正文保持同一条水平中线。
+    val rowModifier = if (singleLine) {
+        Modifier.padding(
+            start = contentPadding.calculateStartPadding(direction),
+            top = topPadding - symmetricVertical,
+            end = contentPadding.calculateEndPadding(direction),
+            bottom = bottomPadding - symmetricVertical,
+        )
+    } else {
+        Modifier.padding(contentPadding)
     }
-    Row(modifier = Modifier.padding(contentPadding),
+    Row(
+        modifier = rowModifier,
         horizontalArrangement = Arrangement.spacedBy(CouiTextFieldDefaults.slotSpacing),
-        verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top) {
+        verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+    ) {
         leading?.invoke()
-        CouiTextFieldContent(Modifier.weight(1f), label = floatingLabel,
-            labelCanInline = inputHint == null,
-            labelAnchored = !visibleTextIsEmpty || inputHint != null,
-            hint = inputHint.takeIf { visibleTextIsEmpty },
-            hintHasOwnSemantics = fieldLabel != null && inputHint != fieldLabel,
-            textStyle = textStyle, labelColor = labelColor, hintColor = hintColor,
-            maxHintLines = if (singleLine || labelIsHint) 1 else maxLines, inner = inner)
+        prefix?.invoke()
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    if (singleLine) {
+                        Modifier.padding(top = symmetricVertical, bottom = symmetricVertical)
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+        ) {
+            Box(Modifier.fillMaxWidth()) { inner() }
+            if (visibleTextIsEmpty && placeholder != null) {
+                BasicText(
+                    text = placeholder,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { hideFromAccessibility() },
+                    maxLines = maxPlaceholderLines,
+                    overflow = TextOverflow.Ellipsis,
+                    style = textStyle.copy(color = placeholderColor),
+                )
+            }
+        }
         trailing?.invoke()
     }
-}
-
-@Composable
-private fun CouiTextFieldContent(
-    modifier: Modifier,
-    label: String?,
-    labelCanInline: Boolean,
-    labelAnchored: Boolean,
-    hint: String?,
-    hintHasOwnSemantics: Boolean,
-    textStyle: TextStyle,
-    labelColor: Color,
-    hintColor: Color,
-    maxHintLines: Int,
-    inner: @Composable () -> Unit,
-) {
-    val textMeasurer = if (label != null) rememberTextMeasurer(cacheSize = 3) else null
-    val progress = if (label != null && labelCanInline) {
-        animateFloatAsState(targetValue = if (labelAnchored) 1f else 0f,
-            animationSpec = LabelFloatSpec, label = "couiTextFieldLabelFloat").value.coerceIn(0f, 1f)
-    } else 1f
-    val floatingSize = CouiTextFieldDefaults.floatingLabelSize
-    Layout(modifier = modifier, content = {
-        Box { inner() }
-        if (hint != null) {
-            BasicText(hint, modifier = if (hintHasOwnSemantics) Modifier else Modifier.semantics { hideFromAccessibility() },
-                maxLines = maxHintLines, overflow = TextOverflow.Ellipsis, style = textStyle.copy(color = hintColor))
-        }
-        if (label != null) {
-            BasicText(label, modifier = Modifier.clipToBounds().semantics { hideFromAccessibility() },
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = textStyle.copy(color = labelColor, fontSize = lerp(textStyle.fontSize, floatingSize, progress)))
-        }
-    }) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        var labelBand = 0
-        var inlineOffset = 0
-        if (label != null && textMeasurer != null) {
-            val editorLineHeight = textMeasurer.measure("", style = textStyle, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, constraints = loose).size.height
-            val floatingHeight = textMeasurer.measure(label, style = textStyle.copy(fontSize = floatingSize),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = loose).size.height
-            val available = (loose.maxHeight - editorLineHeight).coerceAtLeast(0)
-            labelBand = floatingHeight.coerceAtMost(available)
-            if (labelCanInline) {
-                // 按两个端点留出整行，使首字可以立即移入独立输入区。
-                val inlineHeight = textMeasurer.measure(label, style = textStyle, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, constraints = loose).size.height
-                labelBand = maxOf(labelBand, inlineHeight).coerceAtMost(available)
-                inlineOffset = CouiTextFieldDefaults.labelShift.roundToPx().coerceAtMost(available - labelBand)
-                labelBand += inlineOffset
-            }
-        }
-
-        val bodyConstraints = loose.offset(vertical = -labelBand)
-        val editor = measurables.first().measure(bodyConstraints)
-        val placeholder = if (hint == null) null else measurables[1].measure(bodyConstraints)
-        val title = if (label == null) null else measurables.last().measure(loose.copy(maxHeight = labelBand))
-        val editorBaseline = editor.firstBaseline()
-        val hintBaseline = placeholder?.firstBaseline() ?: 0
-        val bodyBaseline = maxOf(editorBaseline, hintBaseline)
-        val editorY = bodyBaseline - editorBaseline
-        val hintY = bodyBaseline - hintBaseline
-        val bodyHeight = maxOf(editorY + editor.height, hintY + (placeholder?.height ?: 0))
-        val titleBaseline = title?.firstBaseline() ?: 0
-        val inlineLabelTop = (inlineOffset + bodyBaseline - titleBaseline)
-            .coerceIn(0, labelBand - (title?.height ?: 0))
-        val inlineBodyTop = (inlineLabelTop + titleBaseline - bodyBaseline).coerceIn(0, labelBand)
-        val bodyTop = if (labelAnchored) labelBand else lerpInt(inlineBodyTop, labelBand, progress)
-        val width = constraints.constrainWidth(maxOf(editor.width, placeholder?.width ?: 0, title?.width ?: 0))
-        val height = constraints.constrainHeight(labelBand + bodyHeight)
-
-        layout(width, height, mapOf(FirstBaseline to bodyTop + bodyBaseline)) {
-            if (title != null) {
-                title.placeRelative(0, lerpInt(inlineLabelTop, 0, progress))
-            }
-            placeholder?.placeRelative(0, bodyTop + hintY)
-            editor.placeRelative(0, bodyTop + editorY)
-        }
-    }
-}
-
-private fun Placeable.firstBaseline(): Int = this[FirstBaseline].let {
-    if (it == AlignmentLine.Unspecified) height else it
 }

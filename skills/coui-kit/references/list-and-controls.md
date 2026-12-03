@@ -22,7 +22,30 @@ Group(title = groupTitle, footer = note, colors = colors) {
 
 ## TextField
 
-页面内输入使用 `com.itos.coui.textfield.TextField(value = value, onValueChange = onChange, label = fieldName)`。编辑事务或 `OutputTransformation` 交给 `TextFieldState` 重载。占位提示按格式化后的可见文本判断空态，独立多行提示受 `maxLines` 限制。密码示例的输入值和明文开关使用 `remember`。
+`com.itos.coui.textfield.TextField` 为无边框输入行，放进 `Group` 组成单行或带 `Divider` 的多行/展开表单卡片；前置下拉触发器用 `TextFieldSelector` 配合 `Menu`：
+
+```kotlin
+val menuAnchor = rememberCouiMenuAnchor(CouiPageDefaults.horizontalMargin)
+Group {
+    TextField(modifier = Modifier.padding(vertical = 2.dp), value = phone, onValueChange = onPhoneChange,
+        placeholder = phoneHint,
+        leading = { Icon(phoneIcon, null, Modifier.size(CouiPageDefaults.iconSize)) },
+        prefix = {
+            Box {
+                TextFieldSelector(text = label, expanded = menuOpen, onClick = { menuOpen = true })
+                Menu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, items = items, onItemClick = onSelect,
+                    anchor = menuAnchor)
+            }
+        })
+}
+```
+
+### 避坑
+
+- **卡片与分隔线**：`TextField` 默认透明无圆角，放入 `Group` 时给单行 `TextField` 或多行外层 `Column` 加 `Modifier.padding(vertical = 2.dp)` 对齐原厂 `56.dp` 单行卡高与展开零跳动；带 `24.dp` 前导图标的多行同卡用 `Divider(startIndent = CouiTextFieldDefaults.iconDividerIndent)` 与 `Spacer(Modifier.size(CouiPageDefaults.iconSize))` 对齐首行文字。
+- **重载与行数**：需要编辑事务、撤销或 `InputTransformation`/`OutputTransformation` 时用 `TextFieldState` 重载；两套重载统一通过 `minLines` / `maxLines` 控制行数（默认均为 `1` 即单行，任一大于 `1` 自动多行；`minLines <= 0` 或 `maxLines < minLines` 会在入口抛异常）。
+- **槽位着色与禁用**：`textStyle.color` 会被 `colors` 覆盖；槽位内图标需显式 `tint`，禁用输入行时同步给 `TextFieldSelector` 传 `enabled = false`。密码值与明文开关使用 `remember` 而非 `rememberSaveable`。
+- **键盘避让防空白带**：含 `TextField` 的边到边页面在滚动容器 / `Scaffold` 外侧用 `Modifier.background(bg).windowInsetsPadding(rememberCouiImeInsets())`，不要在未配 `adjustResize` 的 Activity 上裸用 `imePadding()`，以免与系统 `ADJUST_PAN` 叠加在键盘上方露出空白带（也避免 `TextFieldSelector` 弹出 `Menu` 时失焦闪跳）。
 
 ## Switch
 

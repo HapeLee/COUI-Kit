@@ -38,6 +38,7 @@
 | [滑动选择条](slider.md) | 连续、分段与隐藏点位的步进选择 |
 | [ChipTab](chip-tab.md) | 单选分类标签栏、横向滚动与独立图标动作 |
 | [分段选择器](segmented-control.md) | 胶囊内单选滑块、不等宽标签与拖动回弹 |
+| [输入框](text-field.md) | `TextField` 无边框输入行与 `TextFieldSelector` 前置选择器，可组合分组多行展开 |
 | [消息输入栏](message-input-bar.md) | `MessageInputBar` 消息编辑、操作与底部渐变遮罩 |
 
 ## 浮层、选择器与图标
