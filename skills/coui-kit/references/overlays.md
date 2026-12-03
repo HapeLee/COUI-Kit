@@ -29,7 +29,7 @@ Box {
 
 ### 按钮菜单
 
-用仅包单个按钮的 `Box` 并列放按钮与 `Menu`，**省略 `anchor`**；API 31–33 换宿主按钮：
+用仅包单个按钮的 `Box` 并列放按钮与 `Menu`，**省略 `anchor`** 按按钮左/右缘定位（前置选择器等需相对控件居中并避开屏幕边距时，传 `anchor = rememberCouiMenuAnchor(CouiPageDefaults.horizontalMargin)`，无需 `couiMenuAnchor` 修饰符）；API 31–33 换宿主按钮：
 
 ```kotlin
 var expanded by remember { mutableStateOf(false) }
@@ -83,7 +83,7 @@ InputDialog(state = draft, visible = editing, title = title, clearContentDescrip
 - **启用材质**。`Dialog`、`InputDialog` 和 `LoadingDialog` 需要显式开启。传入非空 `material` 时需要 API 33+ 与有效窗口源。
 - **外包 `if (visible)`**：立即毁窗，丢退场动画。
 - **`require` 崩溃**：`CouiDialogAction.text`、`LoadingDialog.message` 不可空白。
-- 自定义非 `CouiShape` 开材质须传 `cornerRadius`。宿主页 `imePadding()` 仅在 `LocalWindowInfo.current.isWindowFocused` 为真时启用，防背景页随输入弹窗抬起。
+- 自定义非 `CouiShape` 开材质须传 `cornerRadius`。宿主页优先用 `rememberCouiImeInsets()` 自动防弹窗夺焦抬高；使用原生 `imePadding()` 时须仅在 `LocalWindowInfo.current.isWindowFocused` 为真时启用。
 
 ## BottomSheet
 

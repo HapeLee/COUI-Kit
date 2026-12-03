@@ -21,6 +21,33 @@ Group(title = groupTitle, footer = note, colors = colors) {
 - **双重反馈**：自定义 `toggleable`/`selectable`/`clickable` 行，省略 `Item.onClick`。带前导图标时给 `Divider` 设对齐标题起始边的 `startIndent`。
 - **多项分组首尾 `2.dp` 与遮罩覆盖**：非单项 `Group`（可见项 > 1）的首项顶部、尾项底部各加 `2.dp`（单项不加）。须将 `2.dp` 并入 `Item.contentPadding` 的 `top`/`bottom`，并在 `couiButtonFeedback`/交互 Modifier 之前叠加 `Modifier.defaultMinSize(minHeight = CouiPageDefaults.rowMinHeight + 2.dp)`；**禁在 `Group` 首尾放 `Spacer(2.dp)` 或给 `Item.modifier` 外加 `padding(top/bottom = 2.dp)`**，否则按压遮罩与点击热区留白缝（条件隐藏或展开子行时按当前可见首尾计算）。
 
+## TextField
+
+`com.itos.coui.textfield.TextField` 为无边框输入行，放进 `Group` 组成单行或带 `Divider` 的多行/展开表单卡片；前置下拉触发器用 `TextFieldSelector` 配合 `Menu`：
+
+```kotlin
+val menuAnchor = rememberCouiMenuAnchor(CouiPageDefaults.horizontalMargin)
+Group {
+    TextField(modifier = Modifier.padding(vertical = 2.dp), value = phone, onValueChange = onPhoneChange,
+        placeholder = phoneHint,
+        leading = { Icon(phoneIcon, null, Modifier.size(CouiPageDefaults.iconSize)) },
+        prefix = {
+            Box {
+                TextFieldSelector(text = label, expanded = menuOpen, onClick = { menuOpen = true })
+                Menu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, items = items, onItemClick = onSelect,
+                    anchor = menuAnchor)
+            }
+        })
+}
+```
+
+### 避坑
+
+- **卡片与分隔线**：`TextField` 默认透明无圆角，放入 `Group` 时给单行 `TextField` 或多行外层 `Column` 加 `Modifier.padding(vertical = 2.dp)` 对齐原厂 `56.dp` 单行卡高与展开零跳动；带 `24.dp` 前导图标的多行同卡用 `Divider(startIndent = CouiTextFieldDefaults.iconDividerIndent)` 与 `Spacer(Modifier.size(CouiPageDefaults.iconSize))` 对齐首行文字。
+- **重载与行数**：需要编辑事务、撤销或 `InputTransformation`/`OutputTransformation` 时用 `TextFieldState` 重载；两套重载统一通过 `minLines` / `maxLines` 控制行数（默认均为 `1` 即单行，任一大于 `1` 自动多行；`minLines <= 0` 或 `maxLines < minLines` 会在入口抛异常）。
+- **槽位着色与禁用**：`textStyle.color` 会被 `colors` 覆盖；槽位内图标需显式 `tint`，禁用输入行时同步给 `TextFieldSelector` 传 `enabled = false`。密码值与明文开关使用 `remember` 而非 `rememberSaveable`。
+- **键盘避让防空白带**：含 `TextField` 的边到边页面在滚动容器 / `Scaffold` 外侧用 `Modifier.background(bg).windowInsetsPadding(rememberCouiImeInsets())`，不要在未配 `adjustResize` 的 Activity 上裸用 `imePadding()`，以免与系统 `ADJUST_PAN` 叠加在键盘上方露出空白带（也避免 `TextFieldSelector` 弹出 `Menu` 时失焦闪跳）。
+
 ## Switch
 
 独立即时生效：`Switch(checked = checked, onCheckedChange = onChange)`（包 `com.itos.coui.switch`）。

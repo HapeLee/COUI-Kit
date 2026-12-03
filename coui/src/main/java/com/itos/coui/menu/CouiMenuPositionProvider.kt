@@ -55,16 +55,26 @@ internal class CouiMenuPositionProvider(offset: DpOffset, density: Density) : Po
         return (touchX - menuWidth / 2 + horizontalOffset).coerceIn(minLeft, maxLeft)
     }
 
-    fun calculateEditorButtonPosition(anchor: IntRect, frame: IntRect, menu: IntSize): IntOffset {
-        val x = if (menu.width > frame.width) frame.center.x - menu.width / 2
+    fun calculateEditorButtonPosition(
+        anchor: IntRect,
+        frame: IntRect,
+        menu: IntSize,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    ): IntOffset {
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val baseX = if (menu.width > frame.width) frame.center.x - menu.width / 2
             else (anchor.center.x - menu.width / 2).coerceIn(frame.left, frame.right - menu.width)
+        val maxX = (frame.right - menu.width).coerceAtLeast(frame.left)
+        val x = (baseX + if (rtl) -offsetX else offsetX).coerceIn(frame.left, maxX)
         val below = maxOf(frame.top, anchor.bottom + editorAnchorGap)
         val above = minOf(frame.bottom, anchor.top - editorAnchorGap) - menu.height
-        val y = when {
+        val baseY = when {
             below + menu.height <= frame.bottom -> below
             above >= frame.top -> above
             else -> frame.top
         }
+        val maxY = (frame.bottom - menu.height).coerceAtLeast(frame.top)
+        val y = (baseY + offsetY).coerceIn(frame.top, maxY)
         return IntOffset(x, y)
     }
 
