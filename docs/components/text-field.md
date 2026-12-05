@@ -168,7 +168,7 @@ Group {
 }
 ~~~
 
-- **内边距、顶部小标题与前置图标**：未传 `title` 时默认 `contentPadding` 为 `CouiTextFieldDefaults.underlinedContentPadding`（水平 `16.dp`、垂直 `15.dp`），传非空 `title` 时自动切为 `CouiTextFieldDefaults.titledContentPadding`（上 `10.dp`、下 `11.dp`），底部下划线绘制在水平内边距之内；外层容器已自带水平边距（如自定义弹窗）时，可显式传 `PaddingValues(vertical = 15.dp)`。传入 `leading` 时图标位于左侧（距输入区 `16.dp`），底部下划线从输入区起边开始，不延伸至前置图标下方。
+- **内边距、顶部小标题与前置图标**：未传 `title` 时默认 `contentPadding` 为 `CouiTextFieldDefaults.underlinedContentPadding`（水平 `16.dp`、垂直 `15.dp`），传非空 `title` 时自动切为 `CouiTextFieldDefaults.titledContentPadding`（上 `10.dp`、下 `11.dp`），底部下划线绘制在水平内边距之内；外层容器已自带水平边距（如在 `Dialog` 的 `content` 槽位中自由组合）时，可显式传水平 `0.dp` 的 `contentPadding`（无标题用 `PaddingValues(vertical = 15.dp)`，带 `title` 用 `PaddingValues(top = 10.dp, bottom = 11.dp)`）。若在 `Dialog` 中作为正文最底部元素紧邻弹窗按钮，建议外层底部保留 `18.dp` 间距（同 `InputDialog`），避免下划线紧贴操作按钮。传入 `leading` 时图标位于左侧（距输入区 `16.dp`），底部下划线从输入区起边开始，不延伸至前置图标下方。
 - **多行、清除按钮、计数与尾部槽位**：右侧依次排布 `counter`、`×` 清除按钮与 `trailing`，共用输入区底部焦点下划线；多行模式（`minLines > 1` 或 `maxLines > 1`）下右侧槽位与前置图标保持垂直居中。清除按钮在 `clearable = true`（默认）且启用、非只读、获焦、内容非空时显示，点击清空输入并保留焦点；设 `clearable = false` 可隐藏清除按钮。`clearContentDescription` 默认使用库内双语文案，`clearable = true` 时显式传入空白串会抛 `IllegalArgumentException`。计数文案与 `counterIsError` 均由宿主持有。
 - **配色覆盖**：使用独立配色类 `CouiUnderlinedTextFieldColors`，通过 `CouiTextFieldDefaults.underlinedColors(dark)` 获取主题色板后再 `copy` 调整（未聚焦底线跟随主题 `outlineVariant`，设为 `Color.Transparent` 可仅在聚焦时显示强调线；校验错误可覆写 `cursor`、`indicator` 与 `focusedIndicator`）。
 

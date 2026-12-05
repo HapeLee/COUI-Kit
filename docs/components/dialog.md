@@ -164,9 +164,25 @@ SingleChoiceDialog(
 
 `InputDialog` 内部的下划线输入框与 `Dialog` 操作栏按钮已拆为独立组件，分别位于 `com.itos.coui.textfield` 与 `com.itos.coui.button`，可在普通页面或自定义弹层中直接组合使用。详见 [下划线输入框](text-field.md#下划线输入框) 与 [按钮](button.md)。
 
+在 `Dialog` 的 `content` 槽位中自由组合 `UnderlinedTextField` 时，外层按 `CouiDialogDefaults.contentPadding`（`24.dp`）对齐水平边距，并给输入框传入水平 `0.dp` 的 `contentPadding`（无标题用 `PaddingValues(vertical = 15.dp)`，带 `title` 用 `PaddingValues(top = 10.dp, bottom = 11.dp)`）。**若输入框位于弹窗正文最底部、紧邻底部操作按钮，建议外层底部保留 `18.dp` 间距**（同 `InputDialog`），避免底线紧贴按钮：
+
 ~~~kotlin
 var draft by rememberSaveable { mutableStateOf("") }
-UnderlinedTextField(value = draft, onValueChange = { draft = it }, placeholder = nameHint)
+UnderlinedTextField(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = CouiDialogDefaults.contentPadding)
+        .padding(bottom = 18.dp),
+    value = draft,
+    onValueChange = { draft = it },
+    contentPadding = PaddingValues(vertical = 15.dp),
+    placeholder = nameHint,
+)
+~~~
+
+独立使用 `Button`：
+
+~~~kotlin
 Button(
     text = saveLabel,
     onClick = { onSave(draft) },
