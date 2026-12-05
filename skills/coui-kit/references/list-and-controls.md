@@ -54,6 +54,7 @@ Box(Modifier.fillMaxWidth()) {
 - **入口校验与门槛**：`text` 不可空白（`IllegalArgumentException`）；API 31–33 传非空 `backdrop` 抛 `IllegalStateException`，低版本须传 `null`。
 - **禁止自采样与双重模糊**：`backdrop` 只能挂在兄弟背景节点上，勿包住按钮；模糊 `Dialog` 内部用 `CouiDialogAction`，不要再给按钮传 `backdrop`。
 - **重名与交互**：与 M3 同文件混用时用 `import com.itos.coui.button.Button as CouiButton`；`interactionSource` 由组件内部管理；按住拖拽越过阈值会自动接管移动防止带动父页滚动，宿主无需禁滚。
+- **短文字按钮宽度**：默认最小 `44.dp × 44.dp`（左右内边距各 `12.dp`）；「重试」「启用」等两字独立按钮除非水平空间非常紧张，推荐加 `Modifier.widthIn(min = 80.dp)` 设最小宽度，更长文案仍可自动撑宽且高度保持默认。
 
 ## TextField 与 UnderlinedTextField
 

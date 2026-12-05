@@ -28,7 +28,7 @@ Button(
 
 ## 高频场景
 
-### 主次操作并排与单字圆形按钮
+### 主次操作并排与短文字按钮
 
 在 `Row` 中使用 `Modifier.weight(1f)` 等分宽度并排次操作与主操作；不设固定宽度且文案较短（如单个字符）时，默认 `44.dp × 44.dp` 会自动呈正圆形：
 
@@ -51,6 +51,17 @@ Row(
         style = CouiButtonStyle.Primary,
     )
 }
+~~~
+
+对于「重试」「启用」这类两字独立操作按钮（默认最小 `44.dp × 44.dp`、左右内边距各 `12.dp`，视觉偏窄），除非水平空间非常紧张，推荐通过 `Modifier.widthIn(min = 80.dp)` 设置最小宽度；更长的文案仍可在可用空间内自动撑宽，高度沿用组件默认值：
+
+~~~kotlin
+Button(
+    modifier = Modifier.widthIn(min = 80.dp),
+    text = retryLabel,
+    onClick = onRetry,
+    style = CouiButtonStyle.Primary,
+)
 ~~~
 
 ### 自定义强调色、警告色与透明按钮
@@ -151,7 +162,7 @@ Box(Modifier.fillMaxWidth()) {
 - **与 M3 重名**：同文件同时使用 Material 3 的 `Button` 时，使用 `import com.itos.coui.button.Button as CouiButton`。
 - **外部裁剪与形变**：按钮按压拖拽时有轻微位移与缩放，放入带 `clip` 的容器时保留适当内边距，避免形变边缘被硬切。
 - **拖拽与页面滚动**：在可滚动页面内按住按钮拖拽超过系统触摸阈值时，按钮会接管移动以完成形变并阻止页面上下滚动（同时取消本次点击）；按钮外空白区域仍可正常滚动，宿主无需额外禁滚。
-- **自定义尺寸**：默认 `defaultMinSize(44.dp, 44.dp)`，显式传固定尺寸（如 `Modifier.height(...)`）时服从外层约束。
+- **自定义尺寸**：默认 `defaultMinSize(44.dp, 44.dp)`，显式传约束（如 `Modifier.widthIn(min = 80.dp)` 或 `Modifier.height(...)`）时服从外层约束。
 
 ## 源码与完整示例
 
