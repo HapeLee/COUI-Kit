@@ -1,11 +1,13 @@
 package com.itos.coui.demo
 
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -58,26 +61,29 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.InputDialog
+import com.itos.coui.effect.CouiFloatingRenderer
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
-import com.itos.coui.layout.Footer
 import com.itos.coui.layout.Group
 import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.Menu
 import com.itos.coui.menu.rememberCouiMenuAnchor
 import com.itos.coui.menu.rememberCouiWindowBackdrop
+import com.itos.coui.segmentbutton.SegmentedControl
 import com.itos.coui.textfield.CouiTextFieldColors
 import com.itos.coui.textfield.CouiTextFieldDefaults
 import com.itos.coui.textfield.TextField
 import com.itos.coui.textfield.TextFieldSelector
 import com.itos.coui.textfield.UnderlinedTextField
 
-/** Demo 自备错误色：组件不内置校验色，宿主按自身主题覆盖光标与卡片外提示。 */
+/** Demo 删除按钮警示红。 */
 private val ErrorRed = Color(0xFFDB382C)
 private val ErrorRedDark = Color(0xFFFF6C61)
 private val ExpandChevronEasing = CubicBezierEasing(0.3f, 0f, 0.1f, 1f)
@@ -137,13 +143,99 @@ private val DemoCapitalizations = listOf(
 private val InputCardVerticalPadding = 2.dp
 
 /**
- * 演示输入行与 Group、Divider、Menu、InputDialog 的组合：
- * 1. 新建联系人风格：同卡可展开多行姓名 + 缩进分隔线；
- * 2. 新建联系人风格：前置类型选择器（TextFieldSelector + Menu + 自定义弹窗）+ 自动加删行；
- * 3. 单行、双行、自适应多行、TextFieldState 备注、密码、邮箱校验、KeyboardOptions 全类型切换、只读与禁用。
+ * 演示输入行与下划线输入框：顶部通过透明分段选择器切换「填充输入框」与「下划线输入框」。
  */
 @Composable
 internal fun TextFieldSample(dark: Boolean) {
+    val focus = LocalFocusManager.current
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val tabLabels = listOf(
+        stringResource(R.string.text_field_tab_filled),
+        stringResource(R.string.text_field_tab_underlined),
+    )
+
+    Column(Modifier.fillMaxWidth()) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            TextFieldModeSegmentedBar(
+                dark = dark,
+                selectedTab = selectedTab,
+                onSelected = {
+                    if (selectedTab != it) {
+                        focus.clearFocus()
+                        selectedTab = it
+                    }
+                },
+                labels = tabLabels,
+            )
+        } else {
+            TextFieldModeFallbackGroup(
+                selectedTab = selectedTab,
+                onSelected = {
+                    if (selectedTab != it) {
+                        focus.clearFocus()
+                        selectedTab = it
+                    }
+                },
+                labels = tabLabels,
+            )
+        }
+        if (selectedTab == 0) {
+            FilledTextFieldTab(dark = dark)
+        } else {
+            UnderlinedTextFieldTab(dark = dark)
+        }
+    }
+}
+
+@RequiresApi(34)
+@Composable
+private fun TextFieldModeSegmentedBar(
+    dark: Boolean,
+    selectedTab: Int,
+    onSelected: (Int) -> Unit,
+    labels: List<String>,
+) {
+    val pageColors = CouiPageDefaults.themeColors(dark)
+    val backdrop = rememberCouiBackdrop()
+    val renderer = remember { runCatching { CouiFloatingRenderer.standalone() }.getOrNull() }
+    Box(Modifier.fillMaxWidth().padding(top = CouiPageDefaults.groupSpacing)) {
+        Box(Modifier.matchParentSize().couiBackdrop(backdrop).background(pageColors.background))
+        SegmentedControl(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CouiPageDefaults.horizontalMargin, vertical = 4.dp),
+            labels = labels,
+            selectedIndex = selectedTab,
+            onSelected = onSelected,
+            backdrop = if (renderer != null) backdrop else null,
+            dark = dark,
+            renderer = renderer,
+        )
+    }
+}
+
+@Composable
+private fun TextFieldModeFallbackGroup(
+    selectedTab: Int,
+    onSelected: (Int) -> Unit,
+    labels: List<String>,
+) {
+    Group {
+        Column(Modifier.selectableGroup()) {
+            labels.forEachIndexed { index, label ->
+                if (index > 0) Divider()
+                DemoSelectPreference(
+                    title = label,
+                    selected = selectedTab == index,
+                    onSelect = { onSelected(index) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilledTextFieldTab(dark: Boolean) {
     val colors = CouiTextFieldDefaults.colors(dark)
     val errorColor = if (dark) ErrorRedDark else ErrorRed
     val focus = LocalFocusManager.current
@@ -153,12 +245,10 @@ internal fun TextFieldSample(dark: Boolean) {
     var autoGrowText by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var email by rememberSaveable { mutableStateOf("") }
-    val emailPattern = remember { Regex("[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}") }
-    val emailInvalid = email.isNotEmpty() && !emailPattern.matches(email)
     val note = rememberTextFieldState()
 
     Column(Modifier.fillMaxWidth()) {
+        TitledFormCards(dark = dark, colors = colors)
         ContactNameCard(dark = dark, colors = colors)
         ContactPhoneCard(dark = dark, colors = colors, deleteColor = errorColor)
 
@@ -252,33 +342,7 @@ internal fun TextFieldSample(dark: Boolean) {
             )
         }
 
-        Column(Modifier.fillMaxWidth()) {
-            Group(title = stringResource(R.string.text_field_email)) {
-                TextField(
-                    modifier = Modifier.padding(vertical = InputCardVerticalPadding),
-                    value = email,
-                    onValueChange = { email = it },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    dark = dark,
-                    colors = if (emailInvalid) colors.copy(cursor = errorColor) else colors,
-                    placeholder = stringResource(R.string.text_field_email),
-                )
-            }
-            if (emailInvalid) {
-                Footer(
-                    text = stringResource(R.string.text_field_email_error),
-                    color = errorColor,
-                )
-            }
-        }
-
         KeyboardOptionsCard(dark = dark, colors = colors)
-
-        UnderlinedTextFieldCard(dark = dark, errorColor = errorColor)
 
         Group {
             Column(Modifier.padding(vertical = InputCardVerticalPadding)) {
@@ -308,6 +372,94 @@ internal fun TextFieldSample(dark: Boolean) {
                     },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun TitledFormCards(dark: Boolean, colors: CouiTextFieldColors) {
+    val focus = LocalFocusManager.current
+    val dashPlaceholder = stringResource(R.string.text_field_titled_placeholder)
+    var name by rememberSaveable { mutableStateOf("") }
+    var templateId by rememberSaveable { mutableStateOf("") }
+    var author by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var uid by rememberSaveable { mutableStateOf("0") }
+    var gid by rememberSaveable { mutableStateOf("0") }
+
+    Group(title = stringResource(R.string.text_field_titled_group)) {
+        Column(Modifier.padding(vertical = InputCardVerticalPadding)) {
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                dark = dark,
+                colors = colors,
+                title = stringResource(R.string.text_field_titled_name),
+                placeholder = dashPlaceholder,
+            )
+            Divider()
+            TextField(
+                value = templateId,
+                onValueChange = { templateId = it },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                dark = dark,
+                colors = colors,
+                title = stringResource(R.string.text_field_titled_template_id),
+                placeholder = dashPlaceholder,
+            )
+            Divider()
+            TextField(
+                value = author,
+                onValueChange = { author = it },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                dark = dark,
+                colors = colors,
+                title = stringResource(R.string.text_field_titled_author),
+                placeholder = dashPlaceholder,
+            )
+            Divider()
+            TextField(
+                value = description,
+                onValueChange = { description = it },
+                minLines = 1,
+                maxLines = 3,
+                dark = dark,
+                colors = colors,
+                title = stringResource(R.string.text_field_titled_description),
+                placeholder = dashPlaceholder,
+            )
+        }
+    }
+
+    Group {
+        Column(Modifier.padding(vertical = InputCardVerticalPadding)) {
+            TextField(
+                value = uid,
+                onValueChange = { uid = it },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Next,
+                ),
+                dark = dark,
+                colors = colors,
+                title = stringResource(R.string.text_field_titled_uid),
+                placeholder = dashPlaceholder,
+            )
+            Divider()
+            TextField(
+                value = gid,
+                onValueChange = { gid = it },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                dark = dark,
+                colors = colors,
+                title = stringResource(R.string.text_field_titled_gid),
+                placeholder = dashPlaceholder,
+            )
         }
     }
 }
@@ -854,24 +1006,60 @@ private fun ExpandChevronButton(
 }
 
 @Composable
-private fun UnderlinedTextFieldCard(dark: Boolean, errorColor: Color) {
+private fun UnderlinedTextFieldTab(dark: Boolean) {
     val focus = LocalFocusManager.current
     val baseColors = CouiTextFieldDefaults.underlinedColors(dark)
+    var ipAddress by rememberSaveable { mutableStateOf("192.168.1.128") }
+    var gateway by rememberSaveable { mutableStateOf("192.168.1.1") }
+    var dns by rememberSaveable { mutableStateOf("8.8.8.8") }
     var basicText by rememberSaveable { mutableStateOf("") }
     var leadingText by rememberSaveable { mutableStateOf("COUI-Kit") }
     val counterState = rememberTextFieldState(initialText = "Find X8")
     var password by remember { mutableStateOf("coui123456") }
     var passwordVisible by remember { mutableStateOf(false) }
     var multiLineText by rememberSaveable { mutableStateOf("ColorOS 17\nCOUI-Kit") }
-    var email by rememberSaveable { mutableStateOf("invalid-email") }
-    val emailPattern = remember { Regex("[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}") }
-    val emailInvalid = email.isNotEmpty() && !emailPattern.matches(email)
     val maxLength = 20
     val overLimit = counterState.text.length > maxLength
     val multiLineMaxLength = 100
     val multiLineOverLimit = multiLineText.length > multiLineMaxLength
 
     Column(Modifier.fillMaxWidth()) {
+        Group(title = stringResource(R.string.text_field_underlined_titled_group)) {
+            Column(Modifier.padding(top = InputCardVerticalPadding, bottom = 8.dp)) {
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = ipAddress,
+                    onValueChange = { ipAddress = it },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    dark = dark,
+                    colors = baseColors,
+                    title = stringResource(R.string.text_field_underlined_ip),
+                    placeholder = stringResource(R.string.text_field_underlined_ip_hint),
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = gateway,
+                    onValueChange = { gateway = it },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    dark = dark,
+                    colors = baseColors,
+                    title = stringResource(R.string.text_field_underlined_gateway),
+                    placeholder = stringResource(R.string.text_field_underlined_gateway_hint),
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = dns,
+                    onValueChange = { dns = it },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                    dark = dark,
+                    colors = baseColors,
+                    title = stringResource(R.string.text_field_underlined_dns),
+                    placeholder = stringResource(R.string.text_field_underlined_dns_hint),
+                )
+            }
+        }
+
         Group(title = stringResource(R.string.text_field_underlined)) {
             Column(Modifier.padding(top = InputCardVerticalPadding, bottom = 8.dp)) {
                 UnderlinedTextField(
@@ -917,8 +1105,9 @@ private fun UnderlinedTextFieldCard(dark: Boolean, errorColor: Color) {
                     onValueChange = { password = it },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Next,
+                        imeAction = ImeAction.Done,
                     ),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                     visualTransformation = if (passwordVisible) VisualTransformation.None
                     else PasswordVisualTransformation(),
                     dark = dark,
@@ -961,34 +1150,7 @@ private fun UnderlinedTextFieldCard(dark: Boolean, errorColor: Color) {
                     dark = dark,
                     colors = baseColors,
                 )
-                UnderlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = email,
-                    onValueChange = { email = it },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    dark = dark,
-                    colors = if (emailInvalid) {
-                        baseColors.copy(
-                            cursor = errorColor,
-                            indicator = errorColor,
-                            focusedIndicator = errorColor,
-                        )
-                    } else {
-                        baseColors
-                    },
-                    placeholder = stringResource(R.string.text_field_underlined_error_hint),
-                )
             }
-        }
-        if (emailInvalid) {
-            Footer(
-                text = stringResource(R.string.text_field_email_error),
-                color = errorColor,
-            )
         }
     }
 }

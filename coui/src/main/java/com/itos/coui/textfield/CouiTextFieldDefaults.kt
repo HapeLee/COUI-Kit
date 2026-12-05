@@ -84,6 +84,16 @@ object CouiTextFieldDefaults {
         vertical = underlinedVerticalPadding,
     )
 
+    /** 带顶部小标题时的默认内边距；水平对齐分组卡片行边距（16dp），垂直对齐原厂 COUIInputPreference（上 10dp、下 11dp）。 */
+    val titledContentPadding = PaddingValues(
+        start = CouiPageDefaults.rowPadding,
+        top = 10.dp,
+        end = CouiPageDefaults.rowPadding,
+        bottom = 11.dp,
+    )
+
+    internal val titleBottomSpacing = 4.dp
+
     /** 槽位与输入区之间的间距（对应联系人编辑页图标及竖线到输入区的 12dp 间距）。 */
     val slotSpacing = 12.dp
 
@@ -110,48 +120,85 @@ object CouiTextFieldDefaults {
         )
     }
 
-    /** [UnderlinedTextField] 的默认主题配色；底部基线随主题 `outlineVariant` 变化。 */
+    /** [UnderlinedTextField] 的默认主题配色；底部基线随主题 `outlineVariant` 变化，占位与计数对齐原厂 `couiColorHintNeutral`。 */
     @Composable
     fun underlinedColors(dark: Boolean = CouiTheme.isDark): CouiUnderlinedTextFieldColors {
         val theme = CouiTheme.colorSchemeFor(dark)
+        val hint = theme.onSurface.copy(alpha = if (dark) 0x4D / 255f else 0x42 / 255f)
         return CouiUnderlinedTextFieldColors(
             text = theme.onSurface,
-            placeholder = theme.onSurfaceVariant,
+            placeholder = hint,
             cursor = theme.accent,
             disabled = theme.onSurface.copy(alpha = .3f),
             indicator = theme.outlineVariant,
             focusedIndicator = theme.accent,
             clearIcon = theme.onSurfaceVariant,
-            counter = theme.onSurfaceVariant,
+            counter = hint,
             errorCounter = if (dark) Color(0xFFFF6C61) else Color(0xFFDB382C),
         )
     }
 
     /**
-     * 输入正文、占位提示与前置选择器共用的排版：16sp、常规字重、列表主文字行距，字体族跟随当前主题。
+     * 无标题 [TextField] 与前置选择器共用的排版：16sp、常规字重、列表主文字行距，字体族跟随当前主题。
      */
     @Composable
-    fun textStyle(): TextStyle {
+    fun textStyle(): TextStyle = resolveTextStyle(
+        sizeSp = 16f,
+        weight = 400,
+        fallbackFamily = "sans-serif",
+        lineSpacingKind = CouiTextKind.ItemTitle,
+    )
+
+    /**
+     * 原厂 `Widget.COUI.Input`（`couiTextBodyL`）输入排版：15sp、常规字重、1.1321 行距，
+     * 供 [UnderlinedTextField] 及带顶部小标题的 [TextField] 使用，与 16sp Medium 小标题拉开层级。
+     */
+    @Composable
+    internal fun inputTextStyle(): TextStyle = resolveTextStyle(
+        sizeSp = 15f,
+        weight = 400,
+        fallbackFamily = "sans-serif",
+        lineSpacingKind = CouiTextKind.Search,
+    )
+
+    /**
+     * 顶部小标题排版：16sp、中等字重（500）、列表主文字行距，字体族跟随当前主题（对应原厂 COUIInputTitleStyle）。
+     */
+    @Composable
+    fun titleStyle(): TextStyle = resolveTextStyle(
+        sizeSp = 16f,
+        weight = 500,
+        fallbackFamily = "sans-serif-medium",
+        lineSpacingKind = CouiTextKind.ItemTitle,
+    )
+
+    @Composable
+    private fun resolveTextStyle(
+        sizeSp: Float,
+        weight: Int,
+        fallbackFamily: String,
+        lineSpacingKind: CouiTextKind,
+    ): TextStyle {
         val configuration = LocalConfiguration.current
         val density = LocalDensity.current
         val family = CouiTheme.typography.body.fontFamily
+        val fontWeight = FontWeight(weight)
         val themedTypeface = family?.let {
             LocalFontFamilyResolver.current.resolve(
                 fontFamily = it,
-                fontWeight = FontWeight.Normal,
+                fontWeight = fontWeight,
                 fontSynthesis = FontSynthesis.None,
             ).value as? Typeface
         }
-        return remember(configuration, density, family, themedTypeface) {
-            val weight = 400
+        return remember(configuration, density, family, themedTypeface, sizeSp, weight, fallbackFamily, lineSpacingKind) {
             val typeface = themedTypeface ?: Typeface.create(
-                Typeface.create("sans-serif", Typeface.NORMAL),
+                Typeface.create(fallbackFamily, Typeface.NORMAL),
                 weight,
                 false,
             )
-            val pixels = with(density) { 16.sp.toPx().roundToInt().toFloat() }
+            val pixels = with(density) { sizeSp.sp.toPx().roundToInt().toFloat() }
             couiTextStyle(
-                typeface, weight, pixels, couiLineSpacing(CouiTextKind.ItemTitle),
+                typeface, weight, pixels, couiLineSpacing(lineSpacingKind),
                 includeFontPadding = true, density = density,
             ).copy(fontFamily = family ?: FontFamily.SansSerif)
         }

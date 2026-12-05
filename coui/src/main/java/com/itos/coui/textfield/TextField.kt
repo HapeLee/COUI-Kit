@@ -3,6 +3,7 @@ package com.itos.coui.textfield
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -55,7 +56,10 @@ import kotlinx.coroutines.flow.first
  * [leading]、[prefix] 与 [trailing] 槽位内的可点击控件优先消费事件，不连带聚焦输入区；
  * 图标尺寸与颜色由调用方决定，组件不创建局部主题作用域。
  *
- * [textStyle] 合并覆盖 [CouiTextFieldDefaults.textStyle]，文字颜色始终由 [colors] 控制。
+ * [textStyle] 合并覆盖默认正文排版（无标题时为 [CouiTextFieldDefaults.textStyle] `16sp`，带 [title] 时对齐原厂 `COUIInputPreference` `15sp`），
+ * 文字颜色始终由 [colors] 控制。
+ * [title] 为可选静态顶部小标题（`16sp` Medium，点击标题同样可聚焦输入框，禁用时自动切换禁用色）；传入非空 [title] 且省略 [contentPadding] 时
+ * 自动使用 [CouiTextFieldDefaults.titledContentPadding]（上 `10.dp`、标题与输入区间距 `4.dp`、下 `11.dp`），否则使用 [CouiTextFieldDefaults.contentPadding]。
  * [placeholder] 按显示变换后的可见文本判断空态，同时写入编辑节点的无障碍提示；
  * [autoFocus] 在启用且非只读、所属窗口获焦后请求焦点并弹起键盘（同一页面至多开启一处）。
  * [minLines] 与 [maxLines] 须满足 `minLines > 0` 且 `maxLines >= minLines`，否则在入口抛出 `IllegalArgumentException`。
@@ -78,8 +82,9 @@ fun TextField(
     interactionSource: MutableInteractionSource? = null,
     dark: Boolean = CouiTheme.isDark,
     colors: CouiTextFieldColors = CouiTextFieldDefaults.colors(dark),
-    contentPadding: PaddingValues = CouiTextFieldDefaults.contentPadding,
+    contentPadding: PaddingValues? = null,
     textStyle: TextStyle = TextStyle.Default,
+    title: String? = null,
     placeholder: String? = null,
     leading: (@Composable () -> Unit)? = null,
     prefix: (@Composable () -> Unit)? = null,
@@ -90,7 +95,16 @@ fun TextField(
     val focusRequester = remember { FocusRequester() }
     var ownsFocus by remember { mutableStateOf(false) }
     TextFieldFocusEffects(enabled, readOnly, autoFocus, ownsFocus, focusRequester)
-    val resolvedStyle = CouiTextFieldDefaults.textStyle().merge(textStyle)
+    val resolvedTitle = title?.takeIf { it.isNotEmpty() }
+    val baseStyle = if (resolvedTitle == null) {
+        CouiTextFieldDefaults.textStyle()
+    } else {
+        CouiTextFieldDefaults.inputTextStyle()
+    }
+    val resolvedStyle = baseStyle.merge(textStyle)
+    val resolvedTitleStyle = if (resolvedTitle != null) CouiTextFieldDefaults.titleStyle() else null
+    val resolvedPadding = contentPadding
+        ?: if (resolvedTitle == null) CouiTextFieldDefaults.contentPadding else CouiTextFieldDefaults.titledContentPadding
     val hint = placeholder?.takeIf { it.isNotEmpty() }
     val singleLine = minLines == 1 && maxLines == 1
     BasicTextField(
@@ -121,6 +135,8 @@ fun TextField(
                 }
             }
             CouiTextFieldDecoration(
+                title = resolvedTitle,
+                titleStyle = resolvedTitleStyle,
                 placeholder = hint,
                 visibleTextIsEmpty = visibleTextIsEmpty,
                 enabled = enabled,
@@ -128,7 +144,7 @@ fun TextField(
                 maxPlaceholderLines = maxLines,
                 textStyle = resolvedStyle,
                 colors = colors,
-                contentPadding = contentPadding,
+                contentPadding = resolvedPadding,
                 leading = leading,
                 prefix = prefix,
                 trailing = trailing,
@@ -142,7 +158,7 @@ fun TextField(
  * 同一外观的宿主状态重载：编辑事务、选区、光标与撤销栈由 [state] 持有，组件不复制文本。
  * [minLines] 与 [maxLines] 与值回调重载保持同一契约（两者均为 `1` 时自动单行，否则按起止行数自动多行并限制可见上限）；
  * [inputTransformation] 与 [outputTransformation] 直接交给 Foundation，占位提示空态以 [outputTransformation] 变换后的可见文本为准。
- * [autoFocus] 在启用且非只读、所属窗口获焦后请求焦点并弹起键盘。
+ * [title] 与 [autoFocus] 契约与值回调重载一致。
  */
 @Composable
 fun TextField(
@@ -160,8 +176,9 @@ fun TextField(
     interactionSource: MutableInteractionSource? = null,
     dark: Boolean = CouiTheme.isDark,
     colors: CouiTextFieldColors = CouiTextFieldDefaults.colors(dark),
-    contentPadding: PaddingValues = CouiTextFieldDefaults.contentPadding,
+    contentPadding: PaddingValues? = null,
     textStyle: TextStyle = TextStyle.Default,
+    title: String? = null,
     placeholder: String? = null,
     leading: (@Composable () -> Unit)? = null,
     prefix: (@Composable () -> Unit)? = null,
@@ -172,7 +189,16 @@ fun TextField(
     val focusRequester = remember { FocusRequester() }
     var ownsFocus by remember { mutableStateOf(false) }
     TextFieldFocusEffects(enabled, readOnly, autoFocus, ownsFocus, focusRequester)
-    val resolvedStyle = CouiTextFieldDefaults.textStyle().merge(textStyle)
+    val resolvedTitle = title?.takeIf { it.isNotEmpty() }
+    val baseStyle = if (resolvedTitle == null) {
+        CouiTextFieldDefaults.textStyle()
+    } else {
+        CouiTextFieldDefaults.inputTextStyle()
+    }
+    val resolvedStyle = baseStyle.merge(textStyle)
+    val resolvedTitleStyle = if (resolvedTitle != null) CouiTextFieldDefaults.titleStyle() else null
+    val resolvedPadding = contentPadding
+        ?: if (resolvedTitle == null) CouiTextFieldDefaults.contentPadding else CouiTextFieldDefaults.titledContentPadding
     val hint = placeholder?.takeIf { it.isNotEmpty() }
     val singleLine = minLines == 1 && maxLines == 1
     val lineLimits = if (singleLine) {
@@ -208,6 +234,8 @@ fun TextField(
                 }
             }
             CouiTextFieldDecoration(
+                title = resolvedTitle,
+                titleStyle = resolvedTitleStyle,
                 placeholder = hint,
                 visibleTextIsEmpty = visibleTextIsEmpty,
                 enabled = enabled,
@@ -215,7 +243,7 @@ fun TextField(
                 maxPlaceholderLines = maxLines,
                 textStyle = resolvedStyle,
                 colors = colors,
-                contentPadding = contentPadding,
+                contentPadding = resolvedPadding,
                 leading = leading,
                 prefix = prefix,
                 trailing = trailing,
@@ -252,6 +280,8 @@ internal fun TextFieldFocusEffects(
 
 @Composable
 private fun CouiTextFieldDecoration(
+    title: String?,
+    titleStyle: TextStyle?,
     placeholder: String?,
     visibleTextIsEmpty: Boolean,
     enabled: Boolean,
@@ -267,6 +297,50 @@ private fun CouiTextFieldDecoration(
 ) {
     val direction = LocalLayoutDirection.current
     val placeholderColor = if (enabled) colors.placeholder else colors.disabled
+    if (title != null) {
+        val titleColor = if (enabled) colors.text else colors.disabled
+        Row(
+            modifier = Modifier.padding(contentPadding),
+            horizontalArrangement = Arrangement.spacedBy(CouiTextFieldDefaults.slotSpacing),
+            verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+        ) {
+            leading?.invoke()
+            Column(Modifier.weight(1f)) {
+                BasicText(
+                    text = title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = CouiTextFieldDefaults.titleBottomSpacing),
+                    style = (titleStyle ?: textStyle).copy(color = titleColor),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(CouiTextFieldDefaults.slotSpacing),
+                    verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+                ) {
+                    prefix?.invoke()
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+                    ) {
+                        if (visibleTextIsEmpty && placeholder != null) {
+                            BasicText(
+                                text = placeholder,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { hideFromAccessibility() },
+                                maxLines = maxPlaceholderLines,
+                                overflow = TextOverflow.Ellipsis,
+                                style = textStyle.copy(color = placeholderColor),
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth()) { inner() }
+                    }
+                    trailing?.invoke()
+                }
+            }
+        }
+        return
+    }
     val topPadding = contentPadding.calculateTopPadding()
     val bottomPadding = contentPadding.calculateBottomPadding()
     val symmetricVertical = minOf(topPadding, bottomPadding)

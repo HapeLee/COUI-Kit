@@ -126,8 +126,16 @@
     <string name="text_field_password">Password</string>
     <string name="text_field_password_show">Show password</string>
     <string name="text_field_password_hide">Hide password</string>
-    <string name="text_field_email">Email</string>
-    <string name="text_field_email_error">Enter a valid email address</string>
+    <string name="text_field_tab_filled">Filled</string>
+    <string name="text_field_tab_underlined">Underlined</string>
+    <string name="text_field_titled_group">Titled form</string>
+    <string name="text_field_titled_name">Name</string>
+    <string name="text_field_titled_template_id">Template ID</string>
+    <string name="text_field_titled_author">Author</string>
+    <string name="text_field_titled_description">Description</string>
+    <string name="text_field_titled_uid" translatable="false">UID</string>
+    <string name="text_field_titled_gid" translatable="false">GID</string>
+    <string name="text_field_titled_placeholder" translatable="false">-</string>
     <string name="text_field_keyboard_options">Keyboard options</string>
     <string name="text_field_keyboard_type_hint">Test keyboard type</string>
     <string name="text_field_ime_action_hint">Test IME action key</string>
@@ -135,13 +143,19 @@
     <string name="text_field_ime_action_triggered">Triggered IME action: %1$s</string>
     <string name="text_field_readonly_value">Read-only text, selectable</string>
     <string name="text_field_disabled_value">Disabled</string>
+    <string name="text_field_underlined_titled_group">Titled underlined form</string>
+    <string name="text_field_underlined_ip">IP address</string>
+    <string name="text_field_underlined_gateway">Router</string>
+    <string name="text_field_underlined_dns">DNS 1</string>
+    <string name="text_field_underlined_ip_hint">e.g. 192.168.1.128</string>
+    <string name="text_field_underlined_gateway_hint">e.g. 192.168.1.1</string>
+    <string name="text_field_underlined_dns_hint">e.g. 8.8.8.8</string>
     <string name="text_field_underlined">Underlined input</string>
     <string name="text_field_underlined_basic_hint">Plain underlined input (no clear button)</string>
     <string name="text_field_underlined_clearable_hint">With leading icon and clear button</string>
     <string name="text_field_underlined_hint">With clear button and counter</string>
     <string name="text_field_underlined_password_hint">Underlined password input</string>
     <string name="text_field_underlined_multiline_hint">Multi-line underlined input (2–4 lines)</string>
-    <string name="text_field_underlined_error_hint">Email with error underline</string>
     <string name="text_field_underlined_readonly_value">Read-only underlined input</string>
     <string name="text_field_underlined_disabled_value">Disabled underlined input</string>
     <string name="catalog_floating_toolbar">Floating toolbar</string>

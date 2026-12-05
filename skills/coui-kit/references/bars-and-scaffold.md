@@ -65,7 +65,7 @@ CollapsingTopAppBar(state = behavior.state, searchState = search, backdrop = bac
 
 ## TopAppBarButton
 
-**API 34+**。读取 `LocalCouiToolbarBackdrop`，**必须在 `TopAppBar` / `LargeTopAppBar` / `TopAppBarSurface` 内部调用**，外部调用直接 `checkNotNull` 崩溃。弹菜单见[按钮菜单](overlays.md#按钮菜单)。
+**API 34+**。顶栏内直接调用。顶栏外传 `backdrop`，或从 `ProvideCouiBackdrop` / COUI `Scaffold` 栏位获取背景源。背景源须排除按钮自身，缺少背景源时抛出异常。独立按钮可用普通 `Row` 排列。`TopAppBarButtonGroup` 依赖顶栏过渡浮层。弹菜单见[按钮菜单](overlays.md#按钮菜单)。
 
 ## NavigationBar
 

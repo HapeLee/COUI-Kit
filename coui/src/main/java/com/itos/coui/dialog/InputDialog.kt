@@ -104,6 +104,7 @@ fun InputDialog(
                 colors = fieldColors,
                 contentPadding = PaddingValues(vertical = CouiTextFieldDefaults.underlinedVerticalPadding),
                 textStyle = rememberDialogTextStyle(DialogTextKind.Input),
+                title = null,
                 placeholder = placeholder,
                 counter = counter,
                 counterIsError = counterIsError,
