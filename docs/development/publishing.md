@@ -49,21 +49,21 @@ Release 正文按 `demo` 和实际有改动的库模块分组。每条以“新�
 
 | Tag 示例 | 渠道 |
 | --- | --- |
-| `v0.0.1` | JitPack 和 Maven Central 并行发布 `0.0.1` |
-| `v0.0.1-alpha18` | 推送 Tag 时只发布到 JitPack |
+| `v17.0.0` | JitPack 和 Maven Central 并行发布 `17.0.0` |
+| `v17.0.1-alpha1` | 推送 Tag 时只发布到 JitPack |
 
 Alpha Tag 默认只触发 JitPack；如需同时发布到 Maven Central，在 Actions 手动运行“发布 COUI”，填入已推送的 Tag 并选择 `maven-central`（补发）或 `both`（双渠道）。
 
-例如发布 Alpha：
+例如发布正式版：
 
 ```sh
 git switch main
 git pull --ff-only
-git tag -a v0.0.1-alpha18 -m "发布 0.0.1-alpha18"
-git push origin v0.0.1-alpha18
+git tag -a v17.0.0 -m "发布 17.0.0"
+git push origin v17.0.0
 ```
 
-Tag 格式为 `v主版本.次版本.补丁版本`，可带 `-alphaN` 后缀。版本数字采用无多余前导零的十进制表示，规则由 [Tag 校验脚本](../../.github/scripts/central-release-version.cjs)持有。
+Tag 格式为 `v主版本.次版本.补丁版本`，可带 `-alphaN` 后缀。从 `17.0.0` 起前两位跟随参考的 ColorOS 系统基线（如 `17.0`、`17.1`），第三位为该基线下的库正式版序号，正式版之间的高频预览使用下一正式版的 `-alphaN` 后缀。版本数字采用无多余前导零的十进制表示，规则由 [Tag 校验脚本](../../.github/scripts/central-release-version.cjs)持有。
 
 在 Actions 查看“发布 COUI”。JitPack 步骤请求该版本的 POM 以触发构建，确认构建对应发行提交，并检查三个模块的 AAR、POM 和 `.module` 可下载。Central 步骤先执行 Release Lint 和本地产物检查，再通过 Vanniktech 插件签名、上传并提交自动发布。Central 摘要表示已提交，最终可用时间以三个模块在 Central 的实际下载状态为准。
 

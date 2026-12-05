@@ -23,7 +23,7 @@
 - **`DynamicAnimation` 依赖对齐**：核心库请求 AndroidX `DynamicAnimation` `1.1.0`（Gradle 按宿主依赖图解析版本，例如与同样请求 `1.1.0` 的 Material Components for Android 共用）；取消后重启行为见[主动控制运动](../effects/motion.md#主动控制运动)。
 - **可选 Material 3 与图标模块**：`coui-material3` 会传递引入同版本的 `coui` 与 Material 3；`CouiIcons` 位于可选的 `coui-icons` 模块（依赖 `coui` 读取主题，核心不依赖图标模块）。同时声明多个模块时必须保持相同版本；核心库本身不依赖 Material 3 或 Material Icons。
 - **宿主自备依赖**：宿主直接调用 Material 3、Activity 等 API 时须自行声明相应依赖；Demo 的 `Capsule` 依赖无需随库引入。
-- **预览版兼容策略**：当前处于早期预览期，不保证二进制兼容，升级后请重新编译使用库的模块；版本变化见 [CHANGELOG](../../CHANGELOG.md)，主题配置见[外观与预设](appearance.md)。
+- **版本与兼容策略**：从 `17.0.0` 起前两位跟随 ColorOS 基线、第三位为库正式版序号，高频预览使用 `-alphaN` 后缀；若版本存在破坏性 API 调整会在 [CHANGELOG](../../CHANGELOG.md) 说明，升级后请重新编译使用库的模块；主题配置见[外观与预设](appearance.md)。
 
 ## 效果门槛
 
@@ -37,7 +37,8 @@
 | 跟手光（`Spotlight`） | API 33 以下不提供 Shader 光效回调。 |
 | [锥光进度条](../components/conic-glow-progress-bar.md) | 使用 `RuntimeShader`，需要 **API 33+**（可通过 `CouiConicProgressRenderer` 捕获初始化失败）。 |
 | [按钮 `Button`](../components/button.md) | 普通填色支持 **API 31+**（API 33+ 叠加轮廓光与跟手光）；传入 `backdrop` 启用自身背景模糊材质需要 **API 34+**。 |
-| 浮动 `NavigationBar`、`Fab`、`FloatingToolbar`、`TopAppBarButton`、顶栏展开式搜索、`ChipTab`、`SegmentedControl`、普通 Mesh 阴影 | 需要 **API 34+**（标记 `@RequiresApi(34)`）；调用前须检查系统版本，并处理 `renderer` 创建失败。 |
+| [顶栏按钮 `TopAppBarButton`](../components/top-app-bar.md#在顶栏外使用按钮) | 顶栏内外均需要 **API 34+**，宿主须处理 `renderer` 创建失败。独立使用时须提供可采样的背景源。 |
+| 浮动 `NavigationBar`、`Fab`、`FloatingToolbar`、顶栏展开式搜索、`ChipTab`、`SegmentedControl`、普通 Mesh 阴影 | 需要 **API 34+**（标记 `@RequiresApi(34)`）；调用前须检查系统版本，并处理 `renderer` 创建失败。 |
 | [消息输入栏 `MessageInputBar`](../components/message-input-bar.md) | 需要 **API 34+** 和所属页面的不透明 SDR 正文背景源。输入栏补足底部导航栏占位，宿主页处理 IME 避让和其余安全区。 |
 | fast 胶囊 Shader 裁剪 | API 35+ 使用公开 `Canvas.clipShader`；API 34 保留 `RenderNode` / `RenderEffect` 承载。 |
 

@@ -4,7 +4,7 @@
 
 - **最低运行系统**：Android 12（API 31），部分高级效果与浮动组件需要 API 33 或 API 34+。
 - **编译环境基线**。使用 `compileSdk` 37.1、AGP `9.1.0` 及以上，并启用 Jetpack Compose。完整环境要求见[兼容要求](compatibility.md)。
-- **预览阶段说明**：当前版本处于早期预览期，API 可能发生不兼容调整。
+- **版本规则**：从 `17.0.0` 起前两位跟随参考的 ColorOS 系统基线（如 `17.0`、`17.1`），第三位为该基线下的库正式版序号（同步发布 Maven Central 与 JitPack）；正式版之间的高频预览使用下一正式版的 `-alphaN` 后缀（仅发 JitPack），详见 [CHANGELOG](../../CHANGELOG.md)。
 
 ## 引入 COUI
 
