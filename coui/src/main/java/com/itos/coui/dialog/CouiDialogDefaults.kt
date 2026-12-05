@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.shape.CouiShape
 import com.itos.coui.effect.CouiMaterialBlendMode
 import com.itos.coui.theme.CouiTheme
@@ -82,9 +83,12 @@ object CouiDialogDefaults {
     val messageBottom = 16.dp
     val messageTopWithoutTitle = 22.dp
     val messageBottomWithoutTitle = 4.dp
-    val buttonHeight = 44.dp
+    internal val inputMessageBottom = 4.dp
+    internal val inputBottomMargin = 18.dp
+    internal fun inputHintColor(dark: Boolean) = if (dark) Color(0x4DFFFFFF) else Color(0x42000000)
+    val buttonHeight = CouiButtonDefaults.minHeight
     val multilineButtonHeight = 56.dp
-    val buttonHorizontalPadding = 12.dp
+    val buttonHorizontalPadding = CouiButtonDefaults.horizontalPadding
     val buttonEdgePadding = 16.dp
     val buttonInsidePadding = 4.dp
     val buttonTopPadding = 4.dp
@@ -122,7 +126,7 @@ object CouiDialogDefaults {
     )
 
     /** 用显式强调色覆盖主操作配色。 */
-    fun primaryActionColors(accent: Color): CouiDialogActionColors = DialogButtonDefaults.primaryColors(accent)
+    fun primaryActionColors(accent: Color): CouiDialogActionColors = CouiButtonDefaults.primaryColors(accent)
 
     /** 项目材质的 API 门槛；调用方仍须提供窗口源。 */
     fun isMaterialSupported(): Boolean = Build.VERSION.SDK_INT >= 33

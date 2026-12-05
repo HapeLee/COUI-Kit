@@ -34,6 +34,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.button.ButtonContent
+import com.itos.coui.button.CouiButtonColors
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
+
+/** 弹窗操作层级，与 [CouiButtonStyle] 为同一类型。 */
+typealias CouiDialogActionStyle = CouiButtonStyle
+
+/** 弹窗操作按钮配色，与 [CouiButtonColors] 为同一类型。 */
+typealias CouiDialogActionColors = CouiButtonColors
 
 /** 受控操作。主操作省略 [colors] 时使用主题填色。关闭、状态变更及业务提交由宿主处理。 */
 data class CouiDialogAction(val text: String, val onClick: () -> Unit, val enabled: Boolean = true,
@@ -188,7 +198,8 @@ internal fun DialogActions(
     val textStyle = rememberDialogTextStyle(DialogTextKind.Button)
     val measurer = rememberTextMeasurer()
     val scroll = rememberScrollState()
-    val secondaryColors = DialogButtonDefaults.secondaryColors(colors, dark, material, themeTint)
+    val secondaryColors = CouiButtonDefaults.dialogSecondaryColors(colors.action, colors.disabledAction, dark, material, themeTint)
+    val transparentColors = CouiButtonDefaults.dialogTransparentColors(colors.action, colors.disabledAction, dark, material, themeTint)
     // 文字视口只裁剪自己的内容；按钮运动绘制在文字之上。
     BoxWithConstraints(Modifier.fillMaxWidth().zIndex(1f)) {
         val edge = CouiDialogDefaults.buttonEdgePadding
@@ -218,7 +229,7 @@ internal fun DialogActions(
             } else listOf(row)
         }
         SideEffect { onMultipleRows(rows.size > 1) }
-        val primaryColors = DialogButtonDefaults.primaryColors(CouiTheme.colorSchemeFor(dark).controlAccent)
+        val primaryColors = CouiButtonDefaults.primaryColors(CouiTheme.colorSchemeFor(dark).controlAccent)
         fun buttonHeight(action: CouiDialogAction, width: Int, multiline: Boolean): Int {
             val textHeight = measurer.measure(action.text, textStyle, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 constraints = Constraints(maxWidth = width)).size.height
@@ -235,7 +246,8 @@ internal fun DialogActions(
             } + bottom.roundToPx() - top.roundToPx()
         }
         // verticalScroll 即使无法滚动也会裁剪，只有实际超高时才需要这个视口。
-        Column(if (naturalHeight > constraints.maxHeight) Modifier.verticalScroll(scroll) else Modifier) {
+        val scrollable = naturalHeight > constraints.maxHeight
+        Column(if (scrollable) Modifier.verticalScroll(scroll) else Modifier) {
             // 重排时释放旧按钮的按压会话，避免复用到另一项操作。
             key(rows.map { it.size }) {
                 rows.forEachIndexed { index, row ->
@@ -249,12 +261,13 @@ internal fun DialogActions(
                             val actionColors = action.colors ?: when {
                                 action === destructiveAction -> secondaryColors.copy(content = colors.destructive)
                                 action.style == CouiDialogActionStyle.Primary -> primaryColors
+                                action.style == CouiDialogActionStyle.Transparent -> transparentColors
                                 else -> secondaryColors
                             }
                             DialogActionButton(
                                 action, actionColors,
                                 dark, material, Modifier.weight(1f), row.size == 1 && textWidths.getValue(action) > available,
-                                interactive,
+                                interactive, scrollable,
                             )
                         }
                     }
@@ -266,10 +279,17 @@ internal fun DialogActions(
 
 @Composable
 private fun DialogActionButton(action: CouiDialogAction, colors: CouiDialogActionColors, dark: Boolean, material: Boolean,
-    modifier: Modifier, multiline: Boolean, interactive: Boolean) {
-    DialogButton(modifier = modifier.heightIn(min = if (multiline) CouiDialogDefaults.multilineButtonHeight
-        else CouiDialogDefaults.buttonHeight), text = action.text,
+    modifier: Modifier, multiline: Boolean, interactive: Boolean, scrollable: Boolean) {
+    ButtonContent(
+        modifier = modifier.heightIn(min = if (multiline) CouiDialogDefaults.multilineButtonHeight
+            else CouiDialogDefaults.buttonHeight),
+        text = action.text,
         onClick = { if (interactive && action.enabled) action.onClick() },
-        dark = dark, enabled = action.enabled, style = action.style, material = material,
-        colors = colors)
+        enabled = action.enabled,
+        dark = dark,
+        style = action.style,
+        material = material,
+        colors = colors,
+        consumeDrag = !scrollable,
+    )
 }

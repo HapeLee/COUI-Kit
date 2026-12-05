@@ -90,6 +90,8 @@
     <string name="catalog_search">Search</string>
     <string name="catalog_navigation">Navigation bar</string>
     <string name="catalog_fab">Floating action button</string>
+    <string name="catalog_button">Button</string>
+    <string name="intro_button">Capsule action buttons with primary, secondary, custom accent, warning, transparent and blurred panel styles.</string>
     <string name="catalog_text_field">Text field</string>
     <string name="intro_text_field">Borderless input rows for grouped cards, expandable multi-field forms and prefix selectors.</string>
     <string name="text_field_name">Name</string>
@@ -133,6 +135,15 @@
     <string name="text_field_ime_action_triggered">Triggered IME action: %1$s</string>
     <string name="text_field_readonly_value">Read-only text, selectable</string>
     <string name="text_field_disabled_value">Disabled</string>
+    <string name="text_field_underlined">Underlined input</string>
+    <string name="text_field_underlined_basic_hint">Plain underlined input (no clear button)</string>
+    <string name="text_field_underlined_clearable_hint">With leading icon and clear button</string>
+    <string name="text_field_underlined_hint">With clear button and counter</string>
+    <string name="text_field_underlined_password_hint">Underlined password input</string>
+    <string name="text_field_underlined_multiline_hint">Multi-line underlined input (2–4 lines)</string>
+    <string name="text_field_underlined_error_hint">Email with error underline</string>
+    <string name="text_field_underlined_readonly_value">Read-only underlined input</string>
+    <string name="text_field_underlined_disabled_value">Disabled underlined input</string>
     <string name="catalog_floating_toolbar">Floating toolbar</string>
     <string name="intro_floating_toolbar">Host any number of actions on one glass capsule; icons keep their own colors and can be disabled.</string>
     <string name="floating_toolbar_favorite">Favorite</string>

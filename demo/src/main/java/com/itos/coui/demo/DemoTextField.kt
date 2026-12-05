@@ -75,6 +75,7 @@ import com.itos.coui.textfield.CouiTextFieldColors
 import com.itos.coui.textfield.CouiTextFieldDefaults
 import com.itos.coui.textfield.TextField
 import com.itos.coui.textfield.TextFieldSelector
+import com.itos.coui.textfield.UnderlinedTextField
 
 /** Demo 自备错误色：组件不内置校验色，宿主按自身主题覆盖光标与卡片外提示。 */
 private val ErrorRed = Color(0xFFDB382C)
@@ -241,34 +242,12 @@ internal fun TextFieldSample(dark: Boolean) {
                 colors = colors,
                 placeholder = stringResource(R.string.text_field_password),
                 trailing = {
-                    val source = remember { MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier
-                            .size(width = 24.dp, height = 44.dp)
-                            .clickable(source, indication = null, role = Role.Button) {
-                                passwordVisible = !passwordVisible
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .couiButtonFeedback(dark, source),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = if (passwordVisible) Icons.Outlined.VisibilityOff
-                                else Icons.Outlined.Visibility,
-                                contentDescription = stringResource(
-                                    if (passwordVisible) R.string.text_field_password_hide
-                                    else R.string.text_field_password_show,
-                                ),
-                                modifier = Modifier.size(20.dp),
-                                tint = colors.placeholder,
-                            )
-                        }
-                    }
+                    PasswordVisibilityButton(
+                        visible = passwordVisible,
+                        dark = dark,
+                        tint = colors.placeholder,
+                        onToggle = { passwordVisible = !passwordVisible },
+                    )
                 },
             )
         }
@@ -298,6 +277,8 @@ internal fun TextFieldSample(dark: Boolean) {
         }
 
         KeyboardOptionsCard(dark = dark, colors = colors)
+
+        UnderlinedTextFieldCard(dark = dark, errorColor = errorColor)
 
         Group {
             Column(Modifier.padding(vertical = InputCardVerticalPadding)) {
@@ -867,6 +848,179 @@ private fun ExpandChevronButton(
                 path = path,
                 color = tint,
                 style = Stroke(width = 1.333.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnderlinedTextFieldCard(dark: Boolean, errorColor: Color) {
+    val focus = LocalFocusManager.current
+    val baseColors = CouiTextFieldDefaults.underlinedColors(dark)
+    var basicText by rememberSaveable { mutableStateOf("") }
+    var leadingText by rememberSaveable { mutableStateOf("COUI-Kit") }
+    val counterState = rememberTextFieldState(initialText = "Find X8")
+    var password by remember { mutableStateOf("coui123456") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var multiLineText by rememberSaveable { mutableStateOf("ColorOS 17\nCOUI-Kit") }
+    var email by rememberSaveable { mutableStateOf("invalid-email") }
+    val emailPattern = remember { Regex("[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}") }
+    val emailInvalid = email.isNotEmpty() && !emailPattern.matches(email)
+    val maxLength = 20
+    val overLimit = counterState.text.length > maxLength
+    val multiLineMaxLength = 100
+    val multiLineOverLimit = multiLineText.length > multiLineMaxLength
+
+    Column(Modifier.fillMaxWidth()) {
+        Group(title = stringResource(R.string.text_field_underlined)) {
+            Column(Modifier.padding(top = InputCardVerticalPadding, bottom = 8.dp)) {
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = basicText,
+                    onValueChange = { basicText = it },
+                    clearable = false,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    dark = dark,
+                    colors = baseColors,
+                    placeholder = stringResource(R.string.text_field_underlined_basic_hint),
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = leadingText,
+                    onValueChange = { leadingText = it },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    dark = dark,
+                    colors = baseColors,
+                    placeholder = stringResource(R.string.text_field_underlined_clearable_hint),
+                    leading = {
+                        Icon(
+                            imageVector = CouiIcons.Filled.UserCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(CouiPageDefaults.iconSize),
+                            tint = baseColors.text,
+                        )
+                    },
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    state = counterState,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    dark = dark,
+                    colors = baseColors,
+                    placeholder = stringResource(R.string.text_field_underlined_hint),
+                    counter = stringResource(R.string.dialog_input_counter, counterState.text.length, maxLength),
+                    counterIsError = overLimit,
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = password,
+                    onValueChange = { password = it },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Next,
+                    ),
+                    visualTransformation = if (passwordVisible) VisualTransformation.None
+                    else PasswordVisualTransformation(),
+                    dark = dark,
+                    colors = baseColors,
+                    placeholder = stringResource(R.string.text_field_underlined_password_hint),
+                    trailing = {
+                        PasswordVisibilityButton(
+                            visible = passwordVisible,
+                            dark = dark,
+                            tint = baseColors.placeholder,
+                            onToggle = { passwordVisible = !passwordVisible },
+                        )
+                    },
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = multiLineText,
+                    onValueChange = { multiLineText = it },
+                    minLines = 2,
+                    maxLines = 4,
+                    dark = dark,
+                    colors = baseColors,
+                    placeholder = stringResource(R.string.text_field_underlined_multiline_hint),
+                    counter = stringResource(R.string.dialog_input_counter, multiLineText.length, multiLineMaxLength),
+                    counterIsError = multiLineOverLimit,
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = stringResource(R.string.text_field_underlined_readonly_value),
+                    onValueChange = {},
+                    readOnly = true,
+                    dark = dark,
+                    colors = baseColors,
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = stringResource(R.string.text_field_underlined_disabled_value),
+                    onValueChange = {},
+                    enabled = false,
+                    dark = dark,
+                    colors = baseColors,
+                )
+                UnderlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = email,
+                    onValueChange = { email = it },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                    dark = dark,
+                    colors = if (emailInvalid) {
+                        baseColors.copy(
+                            cursor = errorColor,
+                            indicator = errorColor,
+                            focusedIndicator = errorColor,
+                        )
+                    } else {
+                        baseColors
+                    },
+                    placeholder = stringResource(R.string.text_field_underlined_error_hint),
+                )
+            }
+        }
+        if (emailInvalid) {
+            Footer(
+                text = stringResource(R.string.text_field_email_error),
+                color = errorColor,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PasswordVisibilityButton(
+    visible: Boolean,
+    dark: Boolean,
+    tint: Color,
+    onToggle: () -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .size(width = 24.dp, height = 44.dp)
+            .clickable(source, indication = null, role = Role.Button, onClick = onToggle),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .couiButtonFeedback(dark, source),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                contentDescription = stringResource(
+                    if (visible) R.string.text_field_password_hide else R.string.text_field_password_show,
+                ),
+                modifier = Modifier.size(20.dp),
+                tint = tint,
             )
         }
     }

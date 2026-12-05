@@ -64,11 +64,12 @@ internal fun rememberDialogTextStyle(kind: DialogTextKind): TextStyle {
         DialogTextKind.Input -> typography.dialogInputFontFamily
         DialogTextKind.Counter -> typography.dialogCounterFontFamily
     }
-    val typeface = if (family != null) {
+    val themedTypeface = family?.let {
         // 订阅异步字体结果，使操作布局测量与实际文字绘制同时更新。
-        LocalFontFamilyResolver.current.resolve(family, FontWeight(kind.weight), fontSynthesis = FontSynthesis.None).value as Typeface
-    } else remember(kind) { Typeface.create(Typeface.create(kind.family, Typeface.NORMAL), kind.weight, false) }
-    return remember(kind, configuration, density, typeface) {
+        LocalFontFamilyResolver.current.resolve(it, FontWeight(kind.weight), fontSynthesis = FontSynthesis.None).value as? Typeface
+    }
+    return remember(kind, configuration, density, themedTypeface) {
+        val typeface = themedTypeface ?: Typeface.create(Typeface.create(kind.family, Typeface.NORMAL), kind.weight, false)
         val pixels = couiTextSize(kind, configuration) { with(density) { it.sp.toPx() } }
         couiTextStyle(typeface, kind.weight, pixels, couiLineSpacing(kind, configuration),
             includeFontPadding = true, density = density)

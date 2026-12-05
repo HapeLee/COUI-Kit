@@ -1,0 +1,26 @@
+<resources>
+    <string name="button_enabled">启用按钮</string>
+    <string name="button_blur_material">背景模糊材质</string>
+    <string name="button_blur_material_summary">开启后按钮直接采样后景并启用原厂背景模糊材质，关闭后使用普通纯色表面。</string>
+    <string name="button_section_blur_material">背景模糊材质</string>
+    <string name="button_blur_preview_background">高饱和彩色底图与文字用于直观区分奶白模糊与透明玻璃</string>
+    <string name="button_section_basic">基础样式</string>
+    <string name="button_primary_label">主题色按钮</string>
+    <string name="button_secondary_label">普通次按钮</string>
+    <string name="button_single_char">好</string>
+    <string name="button_long_label">这是一段较长的按钮文案，用于演示最多两行折行与末尾省略效果</string>
+    <string name="button_section_custom_accent">自定义主题色</string>
+    <string name="button_accent_green">绿色</string>
+    <string name="button_accent_orange">橙色</string>
+    <string name="button_accent_cyan">青蓝</string>
+    <string name="button_accent_purple">紫色</string>
+    <string name="button_accent_gray">深灰</string>
+    <string name="button_custom_primary_label">自定义主题色实心按钮</string>
+    <string name="button_custom_secondary_label">自定义主题色文字按钮</string>
+    <string name="button_section_semantic_transparent">警告色与透明样式</string>
+    <string name="button_warning_text_label">警告色文字按钮</string>
+    <string name="button_warning_filled_label">整颗警告色按钮</string>
+    <string name="button_transparent_label">透明按钮</string>
+    <string name="button_transparent_warning_label">透明警告色按钮</string>
+    <string name="button_last_clicked">上次点击：%1$s</string>
+</resources>

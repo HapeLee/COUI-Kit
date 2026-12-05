@@ -1,9 +1,9 @@
 # 输入框
 
-`TextField` 是无边框的 COUI 输入行，`TextFieldSelector` 是配套的前置下拉触发器，位于 `com.itos.coui.textfield`。输入行本身不绘制卡片外壳，通常放进 [Group](group.md) 组成单行或带分隔线的多行表单卡片；值、校验、展开与业务提交由宿主持有。
+`com.itos.coui.textfield` 提供两种页面输入原语：无边框输入行 `TextField`（可搭配前置下拉触发器 `TextFieldSelector`）以及带焦点下划线、可选前置图标、清除按钮、输入计数与尾部槽位的输入框 `UnderlinedTextField`。组件本身不绘制卡片外壳，值、校验、展开与业务提交均由宿主持有。
 
 - **系统版本要求**：支持库最低系统版本（API 31+），无需背景采样源与 Material 3。
-- **核心特性**：提供 `String` 与 `TextFieldState` 两种入口、聚焦仅由光标表达（无描边与底色变化）、支持 `leading` / `prefix` / `trailing` 槽位与单/多行输入。需要弹窗输入请用 [InputDialog](dialog.md)，底部聊天输入请用 [消息输入栏](message-input-bar.md)。
+- **选型建议**：常规分组表单、带前置选择器或无底线多行输入用 `TextField`；需要底部焦点展开线、清除按钮、字符计数或密码/尾部操作图标时用 `UnderlinedTextField`；需要完整输入弹窗请用 [InputDialog](dialog.md)，底部聊天输入请用 [消息输入栏](message-input-bar.md)。
 
 ## 基本用法
 
@@ -120,16 +120,54 @@ Group(title = "备注") {
 - **密码输入**：使用 `PasswordVisualTransformation()` 与 `KeyboardType.Password`，密码值与明文开关应使用 `remember`（而非 `rememberSaveable`）限制在当前组合存活。
 - **校验错误**：组件不内置错误态；需要提示时在 `colors` 上 `copy(cursor = errorColor)`，并在卡片外通过 [Footer](footer.md) 展示错误文案（自动按 `32.dp` 对齐输入区起始边）。
 
+## 下划线输入框
+
+需要焦点下划线、可选前置图标、清除按钮、输入计数或尾部操作按钮（如密码显隐开关）时，使用同包下的 `UnderlinedTextField`（`InputDialog` 内部也复用该组件）。它默认沿用 `TextField` 的正文排版、主题配色与 `16.dp` 水平内边距（可直接放入 `Group` 与其他分组项对齐），提供 `String` + `onValueChange` 与 `TextFieldState` 两套重载，并支持 `minLines` / `maxLines`、`leading`、`clearable`、`trailing`、`contentPadding`、`readOnly`、`autoFocus`、`keyboardOptions`、`keyboardActions` / `onKeyboardAction` 与 `visualTransformation` / `inputTransformation` / `outputTransformation`（不提供 `prefix` 下拉选择器）：
+
+~~~kotlin
+var draft by rememberSaveable { mutableStateOf("") }
+var password by remember { mutableStateOf("") }
+var passwordVisible by remember { mutableStateOf(false) }
+
+Group {
+    Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
+        UnderlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = draft,
+            onValueChange = { draft = it },
+            placeholder = "输入名称",
+            counter = "${draft.length}/20",
+            counterIsError = draft.length > 20,
+            leading = { Icon(CouiIcons.Filled.UserCircle, null, Modifier.size(CouiPageDefaults.iconSize)) },
+        )
+        UnderlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = password,
+            onValueChange = { password = it },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = if (passwordVisible) VisualTransformation.None
+            else PasswordVisualTransformation(),
+            placeholder = "输入密码",
+            trailing = { passwordVisibilityButton() },
+        )
+    }
+}
+~~~
+
+- **内边距与前置图标**：默认 `contentPadding` 为 `CouiTextFieldDefaults.underlinedContentPadding`（水平 `16.dp`、垂直 `15.dp`），底部下划线绘制在水平内边距之内；外层容器已自带水平边距（如自定义弹窗）时，可传 `PaddingValues(vertical = 15.dp)`。传入 `leading` 时图标位于左侧（距输入区 `16.dp`），底部下划线从输入区起边开始，不延伸至前置图标下方。
+- **多行、清除按钮、计数与尾部槽位**：右侧依次排布 `counter`、`×` 清除按钮与 `trailing`，共用输入区底部焦点下划线；多行模式（`minLines > 1` 或 `maxLines > 1`）下右侧槽位与前置图标保持垂直居中。清除按钮在 `clearable = true`（默认）且启用、非只读、获焦、内容非空时显示，点击清空输入并保留焦点；设 `clearable = false` 可隐藏清除按钮。`clearContentDescription` 默认使用库内双语文案，`clearable = true` 时显式传入空白串会抛 `IllegalArgumentException`。计数文案与 `counterIsError` 均由宿主持有。
+- **配色覆盖**：使用独立配色类 `CouiUnderlinedTextFieldColors`，通过 `CouiTextFieldDefaults.underlinedColors(dark)` 获取主题色板后再 `copy` 调整（未聚焦底线跟随主题 `outlineVariant`，设为 `Color.Transparent` 可仅在聚焦时显示强调线；校验错误可覆写 `cursor`、`indicator` 与 `focusedIndicator`）。
+
 ## 约束与避坑
 
-- **卡片外壳归属**：`TextField` 默认透明无圆角，常规表单应放进 `Group`；需要脱离 `Group` 并排卡片时，在 `modifier` 上显式应用 `clip(CouiPageDefaults.shape).background(CouiTheme.colorScheme.card)`。
-- **行数合法性**：两套重载均须满足 `minLines > 0` 且 `maxLines >= minLines`，否则在入口抛出 `IllegalArgumentException`。两者均为 `1` 时自动单行横向滚动；任一大于 `1` 自动进入多行模式，`placeholder` 受 `maxLines` 限制并末尾省略。
+- **卡片外壳归属**：`TextField` 与 `UnderlinedTextField` 均默认透明无圆角，常规表单应放进 `Group`；需要脱离 `Group` 并排卡片时，在 `modifier` 上显式应用 `clip(CouiPageDefaults.shape).background(CouiTheme.colorScheme.card)`。
+- **行数合法性**：`TextField` 与 `UnderlinedTextField` 两套重载均须满足 `minLines > 0` 且 `maxLines >= minLines`，否则在入口抛出 `IllegalArgumentException`。两者均为 `1` 时自动单行横向滚动；任一大于 `1` 自动进入多行模式，`placeholder` 受 `maxLines` 限制并末尾省略。
 - **空态判定与变换**：`VisualTransformation` 或 `OutputTransformation` 产生非空显示文本时会自动隐藏 `placeholder`；`outputTransformation` 可能在绘制与空态判断时分别调用，应只修改传入缓冲区。
-- **排版与槽位着色**：`textStyle` 合并覆盖 `CouiTextFieldDefaults.textStyle()`，但文字颜色始终由 `colors` 决定；组件不创建局部主题作用域，也不自动改写 `leading` / `trailing` 内图标的颜色与禁用态（禁用输入行时若含 `TextFieldSelector`，需同步传 `enabled = false`）。
-- **禁用与只读**：`enabled = false` 会停止输入、收起已有焦点并切为禁用色；`readOnly = true` 仍可聚焦、选择与复制。
+- **排版与槽位着色**：`textStyle` 合并覆盖 `CouiTextFieldDefaults.textStyle()`，但文字颜色始终由 `colors` 决定；组件不创建局部主题作用域，也不自动改写 `leading` / `trailing` 内图标的颜色与禁用态（禁用输入行时若含 `TextFieldSelector` 或自定义槽位按钮，需同步处理禁用态）。
+- **自动聚焦、禁用与只读**：两者均支持 `autoFocus = true`，会在启用且非只读、所属窗口获焦后自动聚焦并弹起键盘（同一页面至多开启一处）。`enabled = false` 停止输入、收起键盘、清除已有焦点并切为禁用色；`readOnly = true` 仍可聚焦、选择与复制（`UnderlinedTextField` 在只读态下隐藏清除按钮）。
 - **键盘避让**：组件不安装滚动、不消费系统栏 Insets；含输入框的边到边 Activity 页面应在滚动容器或 `Scaffold` 外侧使用 `Modifier.background(bg).windowInsetsPadding(rememberCouiImeInsets())`（自动临时切换 `adjustResize` 并在 `Menu` / `Dialog` 夺焦时稳住占位，避免未配 `adjustResize` 时 `ADJUST_PAN` 与 `imePadding()` 叠加导致键盘上方空白带），详见[宿主页面接入](../guide/secondary-pages.md#3-键盘避让ime)。
 
 ## 源码与完整示例
 
-- **组件实现**：[TextField.kt](../../coui/src/main/java/com/itos/coui/textfield/TextField.kt)、[TextFieldSelector.kt](../../coui/src/main/java/com/itos/coui/textfield/TextFieldSelector.kt)、[CouiTextFieldDefaults.kt](../../coui/src/main/java/com/itos/coui/textfield/CouiTextFieldDefaults.kt)
+- **组件实现**：[TextField.kt](../../coui/src/main/java/com/itos/coui/textfield/TextField.kt)、[UnderlinedTextField.kt](../../coui/src/main/java/com/itos/coui/textfield/UnderlinedTextField.kt)、[TextFieldSelector.kt](../../coui/src/main/java/com/itos/coui/textfield/TextFieldSelector.kt)、[CouiTextFieldDefaults.kt](../../coui/src/main/java/com/itos/coui/textfield/CouiTextFieldDefaults.kt)
 - **Demo 完整示例**：[DemoTextField.kt](../../demo/src/main/java/com/itos/coui/demo/DemoTextField.kt)

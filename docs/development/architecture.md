@@ -30,7 +30,7 @@ Group、Item、Divider、Footer 处理局部分组和行布局。Item.onClick �
 | 包 | 职责 |
 | --- | --- |
 | layout | 可选页面容器、分组与行布局；Scaffold 管理局部正文源，不持有业务状态 |
-| topappbar、search、navigation、navigation3、floatingactionbutton、menu、messageinput、textfield、slider、checkbox、radiobutton、switch、chip、dialog、sheet、segmentbutton、picker、text | 各组件布局、局部交互、语义与所属 Defaults |
+| topappbar、search、navigation、navigation3、floatingactionbutton、menu、messageinput、textfield、button、slider、checkbox、radiobutton、switch、chip、dialog、sheet、segmentbutton、picker、text | 各组件布局、局部交互、语义与所属 Defaults |
 | backdrop | 所属窗口的内容源、绘制录制与采样坐标映射 |
 | effect | 普通投影、模糊、材质、光效与融合绘制 |
 | shape | 公共 Shape 与几何约定 |
@@ -50,7 +50,7 @@ Group、Item、Divider、Footer 处理局部分组和行布局。Item.onClick �
 
 ## Demo 契约
 
-Demo 独立维护 M3 语义、页面与卡片层级和 G2 形状；设置开关、单选与复选分别使用相应语义，整行交互时子控件不重复点击。数值滑条使用 Slider。
+Demo 独立维护 M3 语义、页面与卡片层级和 G2 形状；设置开关、单选与复选分别使用相应语义，整行交互时子控件不重复点击。数值滑条使用 Slider。Demo 不通过禁用页面滚动或拦截空白区域规避组件拖拽冲突，拖拽与父滚动的输入所有权须按[代码规范](coding-style.md#kotlin-与-compose)在组件内部处理。
 
 首页使用底部导航，API 34 以下使用普通底栏。目录搜索负责筛选可导航条目，详情由独立 Activity 展示；切页和搜索期间保留相应页面状态。
 

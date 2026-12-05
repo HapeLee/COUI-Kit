@@ -36,6 +36,7 @@
 | [Sheet 面板 `BottomSheet`](../components/bottom-sheet.md) | 基础面板和顶部按钮支持 **API 31+**；面板材质需要 **API 33+** 和宿主窗口背景源，顶部按钮的浮动材质需要 **API 34+**。 |
 | 跟手光（`Spotlight`） | API 33 以下不提供 Shader 光效回调。 |
 | [锥光进度条](../components/conic-glow-progress-bar.md) | 使用 `RuntimeShader`，需要 **API 33+**（可通过 `CouiConicProgressRenderer` 捕获初始化失败）。 |
+| [按钮 `Button`](../components/button.md) | 普通填色支持 **API 31+**（API 33+ 叠加轮廓光与跟手光）；传入 `backdrop` 启用自身背景模糊材质需要 **API 34+**。 |
 | 浮动 `NavigationBar`、`Fab`、`FloatingToolbar`、`TopAppBarButton`、顶栏展开式搜索、`ChipTab`、`SegmentedControl`、普通 Mesh 阴影 | 需要 **API 34+**（标记 `@RequiresApi(34)`）；调用前须检查系统版本，并处理 `renderer` 创建失败。 |
 | [消息输入栏 `MessageInputBar`](../components/message-input-bar.md) | 需要 **API 34+** 和所属页面的不透明 SDR 正文背景源。输入栏补足底部导航栏占位，宿主页处理 IME 避让和其余安全区。 |
 | fast 胶囊 Shader 裁剪 | API 35+ 使用公开 `Canvas.clipShader`；API 34 保留 `RenderNode` / `RenderEffect` 承载。 |

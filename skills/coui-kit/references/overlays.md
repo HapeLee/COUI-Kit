@@ -65,7 +65,7 @@ Dialog(visible = visible, onDismissRequest = { visible = false }, title = title,
   - **说明文字**。可选参数 `message` 默认是 `null`。非空白时显示在标题下、选项前并随选项滚动，标题和底部操作区保持固定。
   - **图标颜色**。启用 `CouiMaterial3Style` 时，`icon` 槽里的 Material 3 `Icon` 省略 `tint` 会继承选项行的内容色。显式传 `tint` 可指定颜色，传 `tint = Color.Unspecified` 可保留多色图标原色。
   - **提交时机**。点选触发 `onItemSelected(value)`，即时提交时可在回调中保存并关闭。需要点「确定」才提交时，每次打开用已保存值初始化草稿，将 `selectedValue` 绑定到草稿，点选只更新草稿。「确定」的 `onClick` 保存并关闭，取消、返回和外点可只关闭。
-- **`InputDialog`**（复用 `material`/`backdrop`）：打开重置 `draft`；保存失败“重新编辑”直接设 `editing = true` 保留输入：
+- **`InputDialog`** 接收 `TextFieldState`，可传 `inputTransformation` 过滤用户编辑。打开时初始化草稿，保存失败后重新打开可沿用原草稿。
 
 ```kotlin
 val draft = rememberTextFieldState() // 打开时: draft.edit { replace(0, length, name); selection = TextRange(name.length) }
@@ -77,12 +77,13 @@ InputDialog(state = draft, visible = editing, title = title, clearContentDescrip
 ```
 
 - **`LoadingDialog`**：`LoadingDialog(visible = loading, message = loadingText, material = material, backdrop = backdrop)`。默认拦返回键；支持取消传 `onDismissRequest`（允许点外取消加 `dismissOnClickOutside = true`）。
+- 独立的下划线输入框与胶囊操作按钮分别位于 `com.itos.coui.textfield.UnderlinedTextField` 和 `com.itos.coui.button.Button`，用法与避坑见 [list-and-controls.md](list-and-controls.md#button)。
 
 ### 避坑
 
 - **启用材质**。`Dialog`、`InputDialog` 和 `LoadingDialog` 需要显式开启。传入非空 `material` 时需要 API 33+ 与有效窗口源。
 - **外包 `if (visible)`**：立即毁窗，丢退场动画。
-- **`require` 崩溃**：`CouiDialogAction.text`、`LoadingDialog.message` 不可空白。
+- **`require` 崩溃**：`CouiDialogAction.text`、`LoadingDialog.message`、显式传入的 `InputDialog.clearContentDescription` 不可空白。
 - 自定义非 `CouiShape` 开材质须传 `cornerRadius`。宿主页优先用 `rememberCouiImeInsets()` 自动防弹窗夺焦抬高；使用原生 `imePadding()` 时须仅在 `LocalWindowInfo.current.isWindowFocused` 为真时启用。
 
 ## BottomSheet

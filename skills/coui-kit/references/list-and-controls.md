@@ -21,7 +21,41 @@ Group(title = groupTitle, footer = note, colors = colors) {
 - **双重反馈**：自定义 `toggleable`/`selectable`/`clickable` 行，省略 `Item.onClick`。带前导图标时给 `Divider` 设对齐标题起始边的 `startIndent`。
 - **多项分组首尾 `2.dp` 与遮罩覆盖**：非单项 `Group`（可见项 > 1）的首项顶部、尾项底部各加 `2.dp`（单项不加）。须将 `2.dp` 并入 `Item.contentPadding` 的 `top`/`bottom`，并在 `couiButtonFeedback`/交互 Modifier 之前叠加 `Modifier.defaultMinSize(minHeight = CouiPageDefaults.rowMinHeight + 2.dp)`；**禁在 `Group` 首尾放 `Spacer(2.dp)` 或给 `Item.modifier` 外加 `padding(top/bottom = 2.dp)`**，否则按压遮罩与点击热区留白缝（条件隐藏或展开子行时按当前可见首尾计算）。
 
-## TextField
+## Button
+
+`com.itos.coui.button.Button` 为独立胶囊文字按钮，提供 `CouiButtonStyle.Secondary`（默认）、`Primary`、`Transparent` 三档（`Dialog` 的 `CouiDialogActionStyle`/`CouiDialogActionColors` 为其别名）：
+
+```kotlin
+// 1) 普通次按钮 / 主题色主按钮 / 透明按钮（API 31+）
+Button(text = cancelText, onClick = onCancel)
+Button(Modifier.fillMaxWidth(), text = saveText, onClick = onSave, enabled = canSave, style = CouiButtonStyle.Primary)
+Button(text = skipText, onClick = onSkip, style = CouiButtonStyle.Transparent)
+
+// 2) 自定义强调色与警告色（整颗强调 / 仅文字变色）
+Button(text = deleteText, onClick = onDelete, style = CouiButtonStyle.Primary,
+    colors = CouiButtonDefaults.primaryColors(errorColor))
+Button(text = removeText, onClick = onRemove,
+    colors = CouiButtonDefaults.secondaryColors().copy(content = errorColor, disabledContent = errorColor.copy(alpha = 0.38f)))
+Button(text = clearText, onClick = onClear, style = CouiButtonStyle.Transparent,
+    colors = CouiButtonDefaults.transparentColors().copy(content = errorColor, disabledContent = errorColor.copy(alpha = 0.38f)))
+
+// 3) 按钮自身实时背景模糊材质（API 34+；backdrop 必须为不含本按钮的不透明兄弟节点）
+val backdrop = rememberCouiBackdrop()
+Box(Modifier.fillMaxWidth()) {
+    Box(Modifier.matchParentSize().couiBackdrop(backdrop)) { /* 不透明背景 */ }
+    Button(text = startText, onClick = onStart,
+        backdrop = if (Build.VERSION.SDK_INT >= 34) backdrop else null,
+        style = CouiButtonStyle.Primary) // Primary 10px 模糊不染色；Secondary/Transparent 25px 模糊按 themeTint 染色
+}
+```
+
+### 避坑
+
+- **入口校验与门槛**：`text` 不可空白（`IllegalArgumentException`）；API 31–33 传非空 `backdrop` 抛 `IllegalStateException`，低版本须传 `null`。
+- **禁止自采样与双重模糊**：`backdrop` 只能挂在兄弟背景节点上，勿包住按钮；模糊 `Dialog` 内部用 `CouiDialogAction`，不要再给按钮传 `backdrop`。
+- **重名与交互**：与 M3 同文件混用时用 `import com.itos.coui.button.Button as CouiButton`；`interactionSource` 由组件内部管理；按住拖拽越过阈值会自动接管移动防止带动父页滚动，宿主无需禁滚。
+
+## TextField 与 UnderlinedTextField
 
 `com.itos.coui.textfield.TextField` 为无边框输入行，放进 `Group` 组成单行或带 `Divider` 的多行/展开表单卡片；前置下拉触发器用 `TextFieldSelector` 配合 `Menu`：
 
@@ -44,9 +78,10 @@ Group {
 ### 避坑
 
 - **卡片与分隔线**：`TextField` 默认透明无圆角，放入 `Group` 时给单行 `TextField` 或多行外层 `Column` 加 `Modifier.padding(vertical = 2.dp)` 对齐原厂 `56.dp` 单行卡高与展开零跳动；带 `24.dp` 前导图标的多行同卡用 `Divider(startIndent = CouiTextFieldDefaults.iconDividerIndent)` 与 `Spacer(Modifier.size(CouiPageDefaults.iconSize))` 对齐首行文字。
-- **重载与行数**：需要编辑事务、撤销或 `InputTransformation`/`OutputTransformation` 时用 `TextFieldState` 重载；两套重载统一通过 `minLines` / `maxLines` 控制行数（默认均为 `1` 即单行，任一大于 `1` 自动多行；`minLines <= 0` 或 `maxLines < minLines` 会在入口抛异常）。
-- **槽位着色与禁用**：`textStyle.color` 会被 `colors` 覆盖；槽位内图标需显式 `tint`，禁用输入行时同步给 `TextFieldSelector` 传 `enabled = false`。密码值与明文开关使用 `remember` 而非 `rememberSaveable`。
-- **键盘避让防空白带**：含 `TextField` 的边到边页面在滚动容器 / `Scaffold` 外侧用 `Modifier.background(bg).windowInsetsPadding(rememberCouiImeInsets())`，不要在未配 `adjustResize` 的 Activity 上裸用 `imePadding()`，以免与系统 `ADJUST_PAN` 叠加在键盘上方露出空白带（也避免 `TextFieldSelector` 弹出 `Menu` 时失焦闪跳）。
+- **重载、行数与自动聚焦**：需要编辑事务、撤销或 `InputTransformation`/`OutputTransformation` 时用 `TextFieldState` 重载；`TextField` 与 `UnderlinedTextField` 均通过 `minLines` / `maxLines` 统一控单/多行（均为 `1` 自动单行，任一大于 `1` 自动多行；`minLines <= 0` 或 `maxLines < minLines` 入口抛异常），并均支持 `autoFocus = true` 在窗口获焦后自动聚焦弹键盘（同一页面至多开启一处）。
+- **槽位着色与禁用**：`textStyle.color` 会被 `colors` 覆盖；槽位内图标需显式 `tint`，禁用输入行时同步给 `TextFieldSelector` 或自定义槽位按钮处理禁用态。密码值与明文开关使用 `remember` 而非 `rememberSaveable`。
+- **下划线输入框**：需要底部焦点展开线、可选前置图标、清除按钮、字符计数或尾部操作按钮（如密码显隐开关；无 `prefix` 下拉选择器）时，用同包 `UnderlinedTextField(value = text, onValueChange = { text = it }, clearable = true, minLines = 1, maxLines = 1, placeholder = hint, counter = ..., counterIsError = ..., leading = ..., trailing = ...)` 或 `TextFieldState` 重载；默认 `contentPadding = CouiTextFieldDefaults.underlinedContentPadding`（水平 `16.dp` 对齐 `Group` 卡片、垂直 `15.dp`，底线画在水平内边距之内，外层已有边距时可改传 `PaddingValues(vertical = 15.dp)`）。`leading` 位于左侧且底线从输入区起边开始；右侧按 `counter` → `×` → `trailing` 顺序共用底部焦点线，多行时与前置图标保持垂直居中。设 `clearable = false` 隐藏 `×`；`clearable = true` 时 `clearContentDescription` 默认内置双语文案（显式传空白抛错）。颜色覆盖走 `CouiTextFieldDefaults.underlinedColors(dark)`（`indicator = Color.Transparent` 可仅聚焦显线）。
+- **键盘避让防空白带**：含 `TextField` / `UnderlinedTextField` 的边到边页面在滚动容器 / `Scaffold` 外侧用 `Modifier.background(bg).windowInsetsPadding(rememberCouiImeInsets())`，不要在未配 `adjustResize` 的 Activity 上裸用 `imePadding()`，以免与系统 `ADJUST_PAN` 叠加在键盘上方露出空白带（也避免 `TextFieldSelector` 弹出 `Menu` 时失焦闪跳）。
 
 ## Switch
 

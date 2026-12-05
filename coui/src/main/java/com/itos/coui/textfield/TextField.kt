@@ -1,6 +1,5 @@
 package com.itos.coui.textfield
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -28,13 +26,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import com.itos.coui.theme.CouiTheme
+import kotlinx.coroutines.flow.first
 
 /**
  * 无边框 COUI 输入行，通常放进 [com.itos.coui.layout.Group] 组成单行卡片或带分隔线的多行/可展开表单卡片；
@@ -54,6 +57,7 @@ import com.itos.coui.theme.CouiTheme
  *
  * [textStyle] 合并覆盖 [CouiTextFieldDefaults.textStyle]，文字颜色始终由 [colors] 控制。
  * [placeholder] 按显示变换后的可见文本判断空态，同时写入编辑节点的无障碍提示；
+ * [autoFocus] 在启用且非只读、所属窗口获焦后请求焦点并弹起键盘（同一页面至多开启一处）。
  * [minLines] 与 [maxLines] 须满足 `minLines > 0` 且 `maxLines >= minLines`，否则在入口抛出 `IllegalArgumentException`。
  * 两者均为 `1` 时自动启用单行横向滚动模式；任一大于 `1` 时自动进入多行模式，超出 [maxLines] 后在输入区内部滚动。
  * `enabled = false` 时停止输入、释放已有焦点并改用禁用文字色；`readOnly = true` 仍可聚焦、选择与复制。
@@ -65,6 +69,7 @@ fun TextField(
     onValueChange: (String) -> Unit,
     enabled: Boolean = true,
     readOnly: Boolean = false,
+    autoFocus: Boolean = false,
     minLines: Int = 1,
     maxLines: Int = minLines,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -82,8 +87,9 @@ fun TextField(
 ) {
     require(minLines > 0) { "minLines 必须大于 0，当前为 $minLines" }
     require(maxLines >= minLines) { "maxLines ($maxLines) 不能小于 minLines ($minLines)" }
+    val focusRequester = remember { FocusRequester() }
     var ownsFocus by remember { mutableStateOf(false) }
-    ClearFocusOnDisable(enabled, ownsFocus)
+    TextFieldFocusEffects(enabled, readOnly, autoFocus, ownsFocus, focusRequester)
     val resolvedStyle = CouiTextFieldDefaults.textStyle().merge(textStyle)
     val hint = placeholder?.takeIf { it.isNotEmpty() }
     val singleLine = minLines == 1 && maxLines == 1
@@ -92,6 +98,7 @@ fun TextField(
         onValueChange = onValueChange,
         modifier = modifier
             .defaultMinSize(minHeight = CouiTextFieldDefaults.minHeight)
+            .focusRequester(focusRequester)
             .onFocusChanged { ownsFocus = it.hasFocus }
             .then(if (hint == null) Modifier else Modifier.semantics { hintText = hint }),
         enabled = enabled,
@@ -135,7 +142,7 @@ fun TextField(
  * 同一外观的宿主状态重载：编辑事务、选区、光标与撤销栈由 [state] 持有，组件不复制文本。
  * [minLines] 与 [maxLines] 与值回调重载保持同一契约（两者均为 `1` 时自动单行，否则按起止行数自动多行并限制可见上限）；
  * [inputTransformation] 与 [outputTransformation] 直接交给 Foundation，占位提示空态以 [outputTransformation] 变换后的可见文本为准。
- * 多行滚动位置由 [scrollState] 持有，需要与宿主滚动联动时自行创建并传入。
+ * [autoFocus] 在启用且非只读、所属窗口获焦后请求焦点并弹起键盘。
  */
 @Composable
 fun TextField(
@@ -143,6 +150,7 @@ fun TextField(
     state: TextFieldState,
     enabled: Boolean = true,
     readOnly: Boolean = false,
+    autoFocus: Boolean = false,
     minLines: Int = 1,
     maxLines: Int = minLines,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -150,7 +158,6 @@ fun TextField(
     inputTransformation: InputTransformation? = null,
     outputTransformation: OutputTransformation? = null,
     interactionSource: MutableInteractionSource? = null,
-    scrollState: ScrollState = rememberScrollState(),
     dark: Boolean = CouiTheme.isDark,
     colors: CouiTextFieldColors = CouiTextFieldDefaults.colors(dark),
     contentPadding: PaddingValues = CouiTextFieldDefaults.contentPadding,
@@ -162,8 +169,9 @@ fun TextField(
 ) {
     require(minLines > 0) { "minLines 必须大于 0，当前为 $minLines" }
     require(maxLines >= minLines) { "maxLines ($maxLines) 不能小于 minLines ($minLines)" }
+    val focusRequester = remember { FocusRequester() }
     var ownsFocus by remember { mutableStateOf(false) }
-    ClearFocusOnDisable(enabled, ownsFocus)
+    TextFieldFocusEffects(enabled, readOnly, autoFocus, ownsFocus, focusRequester)
     val resolvedStyle = CouiTextFieldDefaults.textStyle().merge(textStyle)
     val hint = placeholder?.takeIf { it.isNotEmpty() }
     val singleLine = minLines == 1 && maxLines == 1
@@ -176,6 +184,7 @@ fun TextField(
         state = state,
         modifier = modifier
             .defaultMinSize(minHeight = CouiTextFieldDefaults.minHeight)
+            .focusRequester(focusRequester)
             .onFocusChanged { ownsFocus = it.hasFocus }
             .then(if (hint == null) Modifier else Modifier.semantics { hintText = hint }),
         enabled = enabled,
@@ -185,7 +194,6 @@ fun TextField(
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
-        scrollState = scrollState,
         interactionSource = interactionSource,
         cursorBrush = SolidColor(colors.cursor),
         outputTransformation = outputTransformation,
@@ -218,13 +226,26 @@ fun TextField(
 }
 
 @Composable
-private fun ClearFocusOnDisable(enabled: Boolean, ownsFocus: Boolean) {
+internal fun TextFieldFocusEffects(
+    enabled: Boolean,
+    readOnly: Boolean,
+    autoFocus: Boolean,
+    hasFocus: Boolean,
+    focusRequester: FocusRequester,
+) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val windowInfo = LocalWindowInfo.current
     LaunchedEffect(enabled) {
-        if (!enabled && ownsFocus) {
+        if (!enabled && hasFocus) {
             keyboard?.hide()
             focusManager.clearFocus()
+        }
+    }
+    LaunchedEffect(enabled, readOnly, autoFocus, windowInfo) {
+        if (enabled && !readOnly && autoFocus) {
+            snapshotFlow { windowInfo.isWindowFocused }.first { it }
+            if (focusRequester.requestFocus()) keyboard?.show()
         }
     }
 }
@@ -280,7 +301,6 @@ private fun CouiTextFieldDecoration(
                 ),
             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
         ) {
-            Box(Modifier.fillMaxWidth()) { inner() }
             if (visibleTextIsEmpty && placeholder != null) {
                 BasicText(
                     text = placeholder,
@@ -292,6 +312,7 @@ private fun CouiTextFieldDecoration(
                     style = textStyle.copy(color = placeholderColor),
                 )
             }
+            Box(Modifier.fillMaxWidth()) { inner() }
         }
         trailing?.invoke()
     }

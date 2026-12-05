@@ -84,7 +84,7 @@ CouiTheme(darkTheme = dark, colorScheme = colors) {
 | COUI 用途 | Material 3 来源 |
 | --- | --- |
 | 强调色（含菜单默认选中高亮、光标） / 强调色上的内容 | `primary` 经 HCT 增强彩度并保留原色调 / `onPrimary` |
-| 弹窗主操作、默认 `Fab` 与底栏有色附件、开关、滑条、单选与复选填色 | `primary` 经 HCT 增强并按浅/深模式固定色调（`controlAccent`，适配白色前景） |
+| `Button` / 弹窗主操作、默认 `Fab` 与底栏有色附件、开关、滑条、单选与复选填色 | `primary` 经 HCT 增强并按浅/深模式固定色调（`controlAccent`，适配白色前景） |
 | 表面、文字、次要文字、分隔线 | `surface`、`onSurface`、`onSurfaceVariant`、`outlineVariant` |
 | 页面背景 / 分组卡片 | `background` / `surfaceBright` |
 | 菜单模糊补底 / 无 `Backdrop` 的容器 | `surface` / `surfaceBright` |
@@ -117,6 +117,7 @@ CouiTheme(darkTheme = dark, colorScheme = colors) {
 | `TopAppBarButton` / `TopAppBarSearch` / `TopAppBarSearchButton`（API 34+） | 透明（不染色） | 使用宿主 `surface` 基准色染色 | 默认从 `CouiTopAppBarButtonDefaults.style()` 继承；传具体 `themeTint` 覆盖 `style`，传 `Color.Unspecified` 沿用 `style` |
 | `MessageInputBar`（API 34+ 且开启系统模糊） | 透明（不染色） | 使用宿主 `surface` 基准色染色 | 显式传入 `themeTint`；系统模糊关闭退回不透明底色时自动关闭染色 |
 | `SegmentedControl`（API 34+ `backdrop != null` 透明模糊模式） | 透明（不染色） | 使用宿主 `surface` 基准色染色 | 显式传入 `themeTint`；普通填色模式（`backdrop == null`）与指示器不受影响 |
+| `Button`（API 34+ `backdrop != null` 自身模糊模式） | 透明（不染色） | `Secondary` / `Transparent` 使用宿主 `surface` 基准色染色，`Primary` 不染色 | 显式传入 `themeTint`；无 `backdrop` 填色模式与 `Primary` 强调色不受影响 |
 | `ChipTab` / `ChipTabButton` / `ChipTabRow`（API 34+） | 透明（不染色） | 使用宿主 `surface` 基准色染色 | 显式传入 `themeTint`；仅作用于中性玻璃底层，不干扰 `selectedColor` |
 | `Fab` | 取原生强调色，不叠加页面 `themeTint` | 取 `controlAccent`，不叠加页面 `themeTint` | 默认内容色为不透明白色；自装透明材质可通过 `CouiFloatingMaterial.themeTint` 传入染色基准色 |
 

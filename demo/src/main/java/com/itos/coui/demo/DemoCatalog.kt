@@ -38,6 +38,7 @@ internal val DemoComponentGroups = listOf(
         DemoCatalogEntry("glow_progress", R.string.glow_progress_title) { DemoIcons.Tune },
         DemoCatalogEntry("message_input", R.string.message_input_title) { CouiIcons.Outlined.Keyboard },
         DemoCatalogEntry("checkbox", R.string.checkbox_title) { DemoIcons.Checkbox },
+        DemoCatalogEntry("button", R.string.catalog_button) { CouiIcons.Filled.AddCircle },
         DemoCatalogEntry("textfield", R.string.catalog_text_field) { CouiIcons.Filled.BookOpen }),
     listOf(DemoCatalogEntry("sheets", R.string.sheet_title) { DemoIcons.Dialogs },
         DemoCatalogEntry("dialogs", R.string.dialog_title) { DemoIcons.Dialogs },
@@ -117,6 +118,7 @@ internal fun catalogDescription(page: String): Int = when (page) {
     "search" -> R.string.intro_search
     "navigation" -> R.string.intro_navigation
     "fab" -> R.string.intro_fab
+    "button" -> R.string.intro_button
     "textfield" -> R.string.intro_text_field
     "floatingtoolbar" -> R.string.intro_floating_toolbar
     "wheel" -> R.string.intro_wheel

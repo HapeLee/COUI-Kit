@@ -62,6 +62,7 @@ internal fun DemoSecondaryPage(page: String, dark: Boolean, preferences: DemoPre
                 "appbar", "search", "navigation" -> ChromeDetail(page, dark)
                 "fab" -> FabSample(preset = fabPreset, onPresetChange = { fabPreset = it },
                     rounded = roundedFab, onRoundedChange = { roundedFab = it })
+                "button" -> ButtonSample(dark)
                 "textfield" -> TextFieldSample(dark)
                 "floatingtoolbar" -> FloatingToolbarSample(dark)
                 "about" -> {

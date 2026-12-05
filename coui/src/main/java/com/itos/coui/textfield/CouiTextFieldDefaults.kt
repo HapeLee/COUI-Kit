@@ -39,7 +39,34 @@ data class CouiTextFieldColors(
 )
 
 /**
- * 输入行与前置选择器的固定度量与预设。
+ * 带焦点下划线输入框的配色角色。
+ * 省略颜色覆盖时由 [CouiTextFieldDefaults.underlinedColors] 按当前主题解析；
+ * 需要单独调整强调线、占位提示或错误计数颜色时可在返回值上 `copy`。
+ */
+@Immutable
+data class CouiUnderlinedTextFieldColors(
+    /** 启用时的输入正文。 */
+    val text: Color,
+    /** 启用时的占位提示。 */
+    val placeholder: Color,
+    /** 光标。 */
+    val cursor: Color,
+    /** 禁用时的正文、占位提示与计数。 */
+    val disabled: Color,
+    /** 未聚焦时的底部基线。 */
+    val indicator: Color,
+    /** 聚焦时从起始侧展开的底部强调线。 */
+    val focusedIndicator: Color,
+    /** 尾部清除按钮的圆形底色。 */
+    val clearIcon: Color,
+    /** 正常状态的计数文案。 */
+    val counter: Color,
+    /** 错误态（`counterIsError = true`）的计数文案。 */
+    val errorCounter: Color,
+)
+
+/**
+ * 输入行、下划线输入框与前置选择器的固定度量与预设。
  * 卡片外壳由 [com.itos.coui.layout.Group] 或外部 Modifier 提供，组件只负责行内留白、最小高度与排版配色。
  */
 object CouiTextFieldDefaults {
@@ -48,6 +75,14 @@ object CouiTextFieldDefaults {
 
     /** 行内留白；水平方向与分组行一致，垂直方向使 24dp 图标在首行居中。 */
     val contentPadding = PaddingValues(horizontal = CouiPageDefaults.rowPadding, vertical = 14.dp)
+
+    internal val underlinedVerticalPadding = 15.dp
+
+    /** 下划线输入框默认内边距；水平对齐分组卡片行边距（16dp），垂直对齐原厂 COUIInputView 无标题留白（15dp）。 */
+    val underlinedContentPadding = PaddingValues(
+        horizontal = CouiPageDefaults.rowPadding,
+        vertical = underlinedVerticalPadding,
+    )
 
     /** 槽位与输入区之间的间距（对应联系人编辑页图标及竖线到输入区的 12dp 间距）。 */
     val slotSpacing = 12.dp
@@ -72,6 +107,23 @@ object CouiTextFieldDefaults {
             placeholder = theme.onSurfaceVariant,
             cursor = theme.accent,
             disabled = theme.onSurface.copy(alpha = .3f),
+        )
+    }
+
+    /** [UnderlinedTextField] 的默认主题配色；底部基线随主题 `outlineVariant` 变化。 */
+    @Composable
+    fun underlinedColors(dark: Boolean = CouiTheme.isDark): CouiUnderlinedTextFieldColors {
+        val theme = CouiTheme.colorSchemeFor(dark)
+        return CouiUnderlinedTextFieldColors(
+            text = theme.onSurface,
+            placeholder = theme.onSurfaceVariant,
+            cursor = theme.accent,
+            disabled = theme.onSurface.copy(alpha = .3f),
+            indicator = theme.outlineVariant,
+            focusedIndicator = theme.accent,
+            clearIcon = theme.onSurfaceVariant,
+            counter = theme.onSurfaceVariant,
+            errorCounter = if (dark) Color(0xFFFF6C61) else Color(0xFFDB382C),
         )
     }
 
