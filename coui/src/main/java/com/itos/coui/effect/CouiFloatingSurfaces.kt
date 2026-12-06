@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.shape.CouiShape
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.min
@@ -243,6 +244,8 @@ private fun Modifier.floatingSurfaces(
     val shadowLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val causticLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val materialLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
+    // 每个主体至多有投影、光晕、材质和内容四条指令。包围盒只在构建前缀时使用。
+    val commandBounds = remember(renderer) { arrayOfNulls<Rect>(renderer.surfaceCount * 4) }
     // Capsule 轮廓只依赖像素尺寸; 每个槽位仅保留当前轮廓, 不积累动画历史。
     val capsuleOutlines = remember(renderer) {
         arrayOfNulls<Pair<Size, Outline>>(renderer.surfaceCount)
@@ -268,8 +271,12 @@ private fun Modifier.floatingSurfaces(
             nodes.all { it.bounds.width > 0f && it.bounds.height > 0f }
         ) {
             val viewport = target.localBoundingBoxOf(target.findRootCoordinates(), false)
-            val commands = mutableListOf<GraphicsLayer>()
+            val commands = ArrayList<GraphicsLayer>(commandBounds.size)
             val patches = mutableListOf<FloatingPatch>()
+            fun appendCommand(layer: GraphicsLayer, bounds: Rect? = null) {
+                commandBounds[commands.size] = bounds
+                commands.add(layer)
+            }
             fun appendPatch(layer: GraphicsLayer, crop: Rect,
                 blendMode: ComposeBlendMode = ComposeBlendMode.Src,
                 includePrefix: Boolean = true, effect: (Rect) -> RenderEffect) {
@@ -281,8 +288,16 @@ private fun Modifier.floatingSurfaces(
                 // 完整 patch 用 Src; 分离后的透明前景只使用 SrcOver。
                 layer.blendMode = blendMode
                 layer.renderEffect = effect(bounds).asComposeRenderEffect()
-                patches.add(FloatingPatch(layer, bounds, if (includePrefix) commands.toList() else emptyList()))
-                commands.add(layer)
+                // 采样范围是裁到视口后向外取整的整块录制区域。越界投影和范围未知的内容始终保留。
+                val prefix = if (includePrefix) {
+                    val layers = ArrayList<GraphicsLayer>(commands.size)
+                    for (i in commands.indices) {
+                        if (commandBounds[i]?.overlaps(bounds) != false) layers.add(commands[i])
+                    }
+                    layers
+                } else emptyList()
+                patches.add(FloatingPatch(layer, bounds, prefix))
+                appendCommand(layer, bounds)
             }
             val outlines = nodes.mapIndexed { index, node ->
                 val shape = shapes[index]
@@ -339,7 +354,7 @@ private fun Modifier.floatingSurfaces(
                 val visible = indices.filter { nodes[it].visible }
                 val group = if (drawOrder == null) visible else visible.sortedBy { drawOrder.indexOf(it) }
                 group.forEach { index ->
-                    commands.add(shadowLayers[index])
+                    appendCommand(shadowLayers[index])
                     // 前景模式下, 原 Shader 在此阈值内严格输出透明, 无需录制背景或创建光晕图层。
                     // 完整 destination 模式仍需回填, 不能套用这一短路。
                     if (contourGlowEnabled && (!foregroundComposition ||
@@ -420,10 +435,10 @@ private fun Modifier.floatingSurfaces(
                         if (foregroundComposition) effect else
                             RenderEffect.createBlendModeEffect(renderer.destinationEffect, effect, BlendMode.SRC_OVER)
                     }
-                    commands.add(contentLayers[index])
+                    val content = contentLayers[index]
+                    appendCommand(content, node.contentBounds(content, shapes[index]))
                 }
             }
-            val drawCommands = commands.toList()
             onDrawWithContent {
                 // 子项只录制透明前景; 真实输出遵守 shadow/caustic -> material/content 的 Z 分组顺序。
                 drawContent()
@@ -458,7 +473,7 @@ private fun Modifier.floatingSurfaces(
                         }
                     }
                 }
-                drawCommands.forEach { layer ->
+                commands.forEach { layer ->
                     if (beforeContent != null) {
                         val index = contentLayers.indexOf(layer)
                         if (index >= 0) beforeContent.invoke(this, index, beforeClips[index])
@@ -473,6 +488,19 @@ private fun Modifier.floatingSurfaces(
 }
 
 private data class FloatingPatch(val layer: GraphicsLayer, val bounds: Rect, val prefix: List<GraphicsLayer>)
+
+private fun CouiFloatingSurface.contentBounds(layer: GraphicsLayer, shape: Shape): Rect? {
+    // 自定义轮廓可能越出主体；宿主还可为内容层单独设置模糊、投影或变换。
+    if ((shape !== CouiCapsuleShape && shape !is CouiShape) ||
+        layer.renderEffect != null || layer.shadowElevation != 0f || layer.topLeft != IntOffset.Zero ||
+        layer.rotationX != 0f || layer.rotationY != 0f || layer.rotationZ != 0f ||
+        layer.pivotOffset != Offset.Unspecified || scaleX <= 0f || scaleY <= 0f
+    ) return null
+    // 默认缩放中心取自录制的 IntSize，矩形轮廓也会取整，浮点尺寸无法保证两者与主体对齐。
+    if (bounds.width != floor(bounds.width) || bounds.height != floor(bounds.height)) return null
+    if (scaleX == 1f && scaleY == 1f) return bounds
+    return mapRect(Rect(Offset.Zero, bounds.size))
+}
 
 private fun GraphicsLayer.setOutline(outline: Outline) {
     when (outline) {
