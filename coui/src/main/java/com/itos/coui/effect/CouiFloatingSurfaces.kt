@@ -3,6 +3,7 @@ package com.itos.coui.effect
 import android.graphics.BlendMode
 import android.graphics.BlendModeColorFilter
 import android.graphics.RenderEffect
+import android.graphics.RenderNode
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.util.DisplayMetrics
@@ -19,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
+import androidx.compose.ui.graphics.CanvasHolder
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.draw
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
@@ -40,10 +43,15 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.util.fastAny
+import androidx.compose.ui.util.fastFirstOrNull
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.shape.CouiShape
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.min
@@ -243,6 +251,10 @@ private fun Modifier.floatingSurfaces(
     val shadowLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val causticLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val materialLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
+    // 退出组合后父层仍可能引用最后一帧，内层节点随外层录制一起释放。
+    val patchCache = remember(causticLayers, materialLayers) { FloatingPatchCache(causticLayers + materialLayers) }
+    // 每个主体至多有投影、光晕、材质和内容四条指令。包围盒只在构建前缀时使用。
+    val commandBounds = remember(renderer) { arrayOfNulls<Rect>(renderer.surfaceCount * 4) }
     // Capsule 轮廓只依赖像素尺寸; 每个槽位仅保留当前轮廓, 不积累动画历史。
     val capsuleOutlines = remember(renderer) {
         arrayOfNulls<Pair<Size, Outline>>(renderer.surfaceCount)
@@ -268,10 +280,15 @@ private fun Modifier.floatingSurfaces(
             nodes.all { it.bounds.width > 0f && it.bounds.height > 0f }
         ) {
             val viewport = target.localBoundingBoxOf(target.findRootCoordinates(), false)
-            val commands = mutableListOf<GraphicsLayer>()
+            val commands = ArrayList<GraphicsLayer>(commandBounds.size)
             val patches = mutableListOf<FloatingPatch>()
+            fun appendCommand(layer: GraphicsLayer, bounds: Rect? = null) {
+                commandBounds[commands.size] = bounds
+                commands.add(layer)
+            }
             fun appendPatch(layer: GraphicsLayer, crop: Rect,
                 blendMode: ComposeBlendMode = ComposeBlendMode.Src,
+                pointwise: Boolean = true,
                 includePrefix: Boolean = true, effect: (Rect) -> RenderEffect) {
                 val clipped = crop.intersect(viewport)
                 if (clipped.width <= 0f || clipped.height <= 0f) return
@@ -279,10 +296,20 @@ private fun Modifier.floatingSurfaces(
                 layer.topLeft = IntOffset(bounds.left.toInt(), bounds.top.toInt())
                 layer.clip = true
                 // 完整 patch 用 Src; 分离后的透明前景只使用 SrcOver。
-                layer.blendMode = blendMode
-                layer.renderEffect = effect(bounds).asComposeRenderEffect()
-                patches.add(FloatingPatch(layer, bounds, if (includePrefix) commands.toList() else emptyList()))
-                commands.add(layer)
+                if (layer.blendMode != blendMode) {
+                    layer.renderEffect = null
+                    layer.blendMode = blendMode
+                }
+                // 采样范围是裁到视口后向外取整的整块录制区域。越界投影和范围未知的内容始终保留。
+                val prefix = if (includePrefix) {
+                    val layers = ArrayList<GraphicsLayer>(commands.size)
+                    for (i in commands.indices) {
+                        if (commandBounds[i]?.overlaps(bounds) != false) layers.add(commands[i])
+                    }
+                    layers
+                } else emptyList()
+                patches.add(FloatingPatch(layer, bounds, prefix, effect(bounds), pointwise))
+                appendCommand(layer, bounds)
             }
             val outlines = nodes.mapIndexed { index, node ->
                 val shape = shapes[index]
@@ -339,7 +366,7 @@ private fun Modifier.floatingSurfaces(
                 val visible = indices.filter { nodes[it].visible }
                 val group = if (drawOrder == null) visible else visible.sortedBy { drawOrder.indexOf(it) }
                 group.forEach { index ->
-                    commands.add(shadowLayers[index])
+                    appendCommand(shadowLayers[index])
                     // 前景模式下, 原 Shader 在此阈值内严格输出透明, 无需录制背景或创建光晕图层。
                     // 完整 destination 模式仍需回填, 不能套用这一短路。
                     if (contourGlowEnabled && (!foregroundComposition ||
@@ -370,6 +397,7 @@ private fun Modifier.floatingSurfaces(
                     val material = materials[index]
                     appendPatch(materialLayers[index], node.materialRect(material.extension),
                         blendMode = if (foregroundComposition) ComposeBlendMode.SrcOver else ComposeBlendMode.Src,
+                        pointwise = material.blurRadius == 0f,
                         includePrefix = !foregroundComposition || sampleDrawnSurfaces) { bounds ->
                         val height = bounds.height
                         val origin = bounds.topLeft
@@ -420,10 +448,11 @@ private fun Modifier.floatingSurfaces(
                         if (foregroundComposition) effect else
                             RenderEffect.createBlendModeEffect(renderer.destinationEffect, effect, BlendMode.SRC_OVER)
                     }
-                    commands.add(contentLayers[index])
+                    val content = contentLayers[index]
+                    appendCommand(content, node.contentBounds(content, shapes[index]))
                 }
             }
-            val drawCommands = commands.toList()
+            patchCache.prepare(patches, recordingDensity, layoutDirection)
             onDrawWithContent {
                 // 子项只录制透明前景; 真实输出遵守 shadow/caustic -> material/content 的 Z 分组顺序。
                 drawContent()
@@ -451,14 +480,11 @@ private fun Modifier.floatingSurfaces(
                     }
                 }
                 patches.forEach { patch ->
-                    patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
-                        translate(-patch.bounds.left, -patch.bounds.top) {
-                            backdrop.draw(this, target)
-                            patch.prefix.forEach { drawLayer(it) }
-                        }
+                    patch.layer.record(recordingDensity, layoutDirection, patch.size) {
+                        patchCache.drawPatch(this, patch, backdrop, target)
                     }
                 }
-                drawCommands.forEach { layer ->
+                commands.forEach { layer ->
                     if (beforeContent != null) {
                         val index = contentLayers.indexOf(layer)
                         if (index >= 0) beforeContent.invoke(this, index, beforeClips[index])
@@ -467,12 +493,107 @@ private fun Modifier.floatingSurfaces(
                 }
             }
         } else {
+            patchCache.prepare(emptyList(), recordingDensity, layoutDirection)
             onDrawWithContent { drawContent() }
         }
     }
 }
 
-private data class FloatingPatch(val layer: GraphicsLayer, val bounds: Rect, val prefix: List<GraphicsLayer>)
+private class FloatingPatch(
+    val layer: GraphicsLayer,
+    val bounds: Rect,
+    val prefix: List<GraphicsLayer>,
+    val effect: RenderEffect,
+    val pointwise: Boolean,
+) {
+    val size = IntSize(bounds.width.toInt(), bounds.height.toInt())
+    var filteredNode: RenderNode? = null
+}
+
+@RequiresApi(34)
+private class FloatingPatchCache(private val layers: List<GraphicsLayer>) {
+    private val filters = arrayOfNulls<RenderNode>(layers.size)
+    private val canvasHolder = CanvasHolder()
+
+    fun prepare(patches: List<FloatingPatch>, density: Density, layoutDirection: LayoutDirection) {
+        for (i in layers.indices) {
+            val layer = layers[i]
+            val patch = patches.fastFirstOrNull { it.layer === layer }
+            val wasCached = layer.compositingStrategy == CompositingStrategy.Offscreen
+            if (patch == null && !wasCached && layer.renderEffect == null) continue
+            // 主画布已消费一次。仅缓存有下游采样的点运算，模糊还依赖脏区以外的像素。
+            val cache = patch != null && patch.pointwise && patches.fastAny { layer in it.prefix }
+            if (wasCached && !cache) filters[i]?.discardFilter()
+            if (patch == null) {
+                // Src 和滤镜也会请求离屏。清空旧录制，让 Compose 同步解除子图层依赖。
+                layer.renderEffect = null
+                layer.blendMode = ComposeBlendMode.SrcOver
+                layer.compositingStrategy = CompositingStrategy.Auto
+                layer.record(density, layoutDirection, IntSize.Zero) {}
+            } else if (cache) {
+                layer.renderEffect = null
+                layer.compositingStrategy = CompositingStrategy.Offscreen
+                val node = filters[i] ?: RenderNode("COUI floating filter").apply {
+                    setUseCompositingLayer(false, null)
+                    setClipToBounds(true)
+                    filters[i] = this
+                }
+                node.setPosition(0, 0, patch.size.width, patch.size.height)
+                node.setRenderEffect(patch.effect)
+                patch.filteredNode = node
+            } else {
+                layer.compositingStrategy = CompositingStrategy.Auto
+                layer.renderEffect = patch.effect.asComposeRenderEffect()
+            }
+        }
+    }
+
+    fun drawPatch(scope: DrawScope, patch: FloatingPatch, backdrop: CouiBackdrop, target: LayoutCoordinates) {
+        val node = patch.filteredNode
+        val canvas = scope.drawContext.canvas.nativeCanvas
+        if (node == null || !canvas.isHardwareAccelerated) {
+            scope.drawInput(patch, backdrop, target)
+            return
+        }
+        val recording = node.beginRecording()
+        try {
+            canvasHolder.drawInto(recording) {
+                // 仅重定向输入画布，子图层仍由外层跟踪；位置和最终混合也只作用于外层。
+                scope.draw(scope.drawContext.density, scope.layoutDirection, this, scope.size, patch.layer) {
+                    drawInput(patch, backdrop, target)
+                }
+            }
+        } finally {
+            node.endRecording()
+        }
+        canvas.drawRenderNode(node)
+    }
+
+    private fun RenderNode.discardFilter() {
+        setRenderEffect(null)
+        discardDisplayList()
+    }
+
+    private fun DrawScope.drawInput(patch: FloatingPatch, backdrop: CouiBackdrop, target: LayoutCoordinates) {
+        translate(-patch.bounds.left, -patch.bounds.top) {
+            backdrop.draw(this, target)
+            patch.prefix.forEach { drawLayer(it) }
+        }
+    }
+}
+
+private fun CouiFloatingSurface.contentBounds(layer: GraphicsLayer, shape: Shape): Rect? {
+    // 自定义轮廓可能越出主体；宿主还可为内容层单独设置模糊、投影或变换。
+    if ((shape !== CouiCapsuleShape && shape !is CouiShape) ||
+        layer.renderEffect != null || layer.shadowElevation != 0f || layer.topLeft != IntOffset.Zero ||
+        layer.rotationX != 0f || layer.rotationY != 0f || layer.rotationZ != 0f ||
+        layer.pivotOffset != Offset.Unspecified || scaleX <= 0f || scaleY <= 0f
+    ) return null
+    // 默认缩放中心取自录制的 IntSize，矩形轮廓也会取整，浮点尺寸无法保证两者与主体对齐。
+    if (bounds.width != floor(bounds.width) || bounds.height != floor(bounds.height)) return null
+    if (scaleX == 1f && scaleY == 1f) return bounds
+    return mapRect(Rect(Offset.Zero, bounds.size))
+}
 
 private fun GraphicsLayer.setOutline(outline: Outline) {
     when (outline) {

@@ -4,6 +4,17 @@
 
 - **版本规则**：从 `17.0.0` 起，前两位跟随参考的 ColorOS 系统基线（如 `17.0`、`17.1`），第三位为该基线下的库正式版序号（同步发布至 Maven Central 与 JitPack）；正式版之间的高频预览使用下一正式版的 `-alphaN` 后缀（仅发布至 JitPack）。`coui`、`coui-material3` 与 `coui-icons` 始终同版本同步发布。
 
+## [17.0.1-alpha1] - 2026-12-07
+
+### 新增与改进
+
+- 优化 Android 14 及以上版本的底部导航和搜索栏等浮动表面的渲染性能，跳过采样范围外的图层，并复用多处使用的光晕和无模糊材质滤镜输出（#44）。[浮动表面](docs/effects/floating-surfaces.md)
+
+### 升级说明
+
+- 无破坏性变更，直接升级版本号即可生效。
+- 17.0.1-alpha1 仅通过 JitPack 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:17.0.1-alpha1`。`coui-material3` 和 `coui-icons` 请同步升级到同一版本。[JitPack 接入](docs/guide/getting-started.md#jitpack)
+
 ## [17.0.0] - 2026-12-05
 
 首个正式版，对标 ColorOS 17.0 基线。
