@@ -105,8 +105,7 @@ private fun DemoHome(dark: Boolean, preferences: DemoPreferences, onToggleTheme:
     val scrolls = List(3) { rememberScrollState() }
     val componentSearchScroll = rememberScrollState()
     LaunchedEffect(query) { componentSearchScroll.scrollTo(0) }
-    val headers = List(3) { index -> CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        canScroll = { scrolls[index].maxValue > 0 }) }
+    val headers = List(3) { index -> CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrolls[index]) }
     val colors = MaterialTheme.colorScheme
     val background = CouiPageDefaults.themeColors(dark).background
     // 源 Activity 在窗口转场中仍可见，导航不拆掉结果行及其按压退场；返回时保留查询。

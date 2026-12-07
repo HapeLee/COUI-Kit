@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -67,6 +68,13 @@ object CouiTopAppBarDefaults {
     @Composable
     fun exitUntilCollapsedScrollBehavior(canScroll: () -> Boolean = { true }): CouiTopAppBarScrollBehavior {
         val state = rememberCouiCollapsingAppBarState(canScroll)
+        return remember(state) { CouiTopAppBarScrollBehavior(state) }
+    }
+
+    /** 记住可恢复的折叠状态，并从标准滚动状态同步读取滚动范围与是否已滚离顶部。 */
+    @Composable
+    fun exitUntilCollapsedScrollBehavior(scrollState: ScrollableState): CouiTopAppBarScrollBehavior {
+        val state = rememberCouiCollapsingAppBarState(scrollState)
         return remember(state) { CouiTopAppBarScrollBehavior(state) }
     }
 

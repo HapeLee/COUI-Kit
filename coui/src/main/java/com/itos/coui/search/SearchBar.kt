@@ -189,12 +189,14 @@ fun SearchBar(
             alpha = (f / .2f).coerceIn(0f, 1f), visible = state.active)
     }
     val contour = LocalCouiContourGlowEnabled.current
+    val retainExitShadow = state.active && !state.expanded && state.retainScrollShadow() && shadowProgress > .5f
     var normalShadow by remember { mutableFloatStateOf(shadowProgress) }
-    if (!state.active) SideEffect { normalShadow = shadowProgress }
+    if (!state.active || retainExitShadow) SideEffect { normalShadow = shadowProgress }
     // 首页在搜索弹簧期间暂停滚动投影回调；不能用搜索主动折叠产生的 offset 提前点亮投影。
-    val retainedShadow = if (state.active) normalShadow else shadowProgress
-    val keepScrollShadow = if (state.active) retainedShadow >= 1f || (state.expanded && retainedShadow > .5f)
-        else retainedShadow > .5f
+    val retainedShadow = if (state.active && !retainExitShadow) normalShadow else shadowProgress
+    val keepScrollShadow = if (state.active) {
+        retainExitShadow || retainedShadow >= 1f || (state.expanded && retainedShadow > .5f)
+    } else retainedShadow > .5f
     val drop = if (keepScrollShadow) retainedShadow.coerceIn(0f, 1f)
         else ((state.widthProgress - .8f) / .2f).coerceIn(0f, 1f)
     val baseShadow = CouiTopAppBarButtonDefaults.shadow(dark, true, density.density, contour, search = true, alphaScale = drop)

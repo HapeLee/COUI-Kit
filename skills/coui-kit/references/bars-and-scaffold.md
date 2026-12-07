@@ -38,7 +38,7 @@ androidx.compose.material3.Scaffold(topBar = { TopAppBar(title = title, backdrop
 
 ```kotlin
 val list = rememberLazyListState()
-val behavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior { list.canScrollForward || list.canScrollBackward }
+val behavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(list)
 val density = LocalDensity.current // backdrop / background 接线同上
 androidx.compose.material3.Scaffold(Modifier.nestedScroll(behavior.nestedScrollConnection),
     topBar = { LargeTopAppBar(title = title, scrollBehavior = behavior, backdrop = backdrop) }) { insets ->
@@ -61,6 +61,7 @@ CollapsingTopAppBar(state = behavior.state, searchState = search, backdrop = bac
 ### 避坑
 
 - **收起后顶部留白**：须用 `behavior.state.contentPadding(insets, density)`；`.consumeWindowInsets(insets)` 仍传原始 `insets`。
+- **直接筛选原列表时绑定 `ScrollableState`**：搭配 `CollapsingTopAppBar` + `SearchBar` 且搜索期间允许滚动原正文时，须传底层正文 `ScrollableState` 给 `exitUntilCollapsedScrollBehavior(scroll)` / `rememberCouiCollapsingAppBarState(scroll)`，避免滚离顶部后取消搜索误展开大标题并丢失顶栏模糊。
 - `LargeTopAppBar` 的 `title` 槽须继承槽位样式；COUI `Scaffold` 可省略手动 `backdrop`。
 
 ## TopAppBarButton

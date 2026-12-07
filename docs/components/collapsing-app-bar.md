@@ -10,7 +10,7 @@
 
 在二级页中使用 COUI `Scaffold` 与 `LargeTopAppBar` 时，按以下三步完成接线：
 
-1. 创建滚动状态 `scroll` 与 `CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = ...)`。
+1. 创建滚动状态 `scroll` 与 `CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(scroll)`（非标准 `ScrollableState` 容器可传入 `canScroll = { ... }`）。
 2. 将 `Modifier.nestedScroll(behavior.nestedScrollConnection)` 挂到实际滚动容器的单个祖先节点（通常是 `Scaffold`）。
 3. 正文使用 `behavior.state.contentPadding(padding, density)` 作为顶部补偿留白，而 `consumeWindowInsets(padding)` 仍传入 `Scaffold` 提供的原始 `padding`。
 
@@ -24,9 +24,7 @@ fun LargeTopAppBarPageExample(
 ) {
     val density = LocalDensity.current
     val scroll = rememberScrollState()
-    val behavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        canScroll = { scroll.maxValue > 0 },
-    )
+    val behavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(scroll)
     Scaffold(
         modifier = modifier.nestedScroll(behavior.nestedScrollConnection),
         containerColor = background,
@@ -55,7 +53,7 @@ fun LargeTopAppBarPageExample(
 
 接入要点：
 
-- **`canScroll` 判定**：需反映正文是否具备滚动范围。普通 `ScrollState` 用 `{ scroll.maxValue > 0 }`；`LazyListState` 可使用 `{ listState.canScrollForward || listState.canScrollBackward }`。
+- **滚动状态绑定与 `canScroll` 判定**：标准 `ScrollState`、`LazyListState`、`LazyGridState` 等 `ScrollableState` 可直接传入 `exitUntilCollapsedScrollBehavior(scroll)` 或 `rememberCouiCollapsingAppBarState(scroll)`，自动同步读取滚动范围与是否已滚离顶部；自定义滚动容器可使用 `canScroll = { ... }` 重载（如 `ScrollState` 用 `{ scroll.maxValue > 0 }`，`LazyListState` 用 `{ listState.canScrollForward || listState.canScrollBackward }`）。
 - **保持展开与高度限制**：省略 `scrollBehavior` 时顶栏保持展开。`expandedHeight` 与 `collapsedHeight` 不包含安全区，必须为有限正数且 `expandedHeight > collapsedHeight`。
 - **标题样式与字号（`expandedTitleStyle` / `collapsedTitleStyle`）**：默认展开字号为 `40.sp`、基础字重为 `700`；收起时若存在导航按钮为 `18.sp`，导航槽为空则为 `24.sp`。可通过 `expandedTitleStyle` 与 `collapsedTitleStyle` 传入 `TextStyle`（如 `TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold)`）覆盖字体族、字重、字号或颜色；`collapsedTitleStyle` 省略的属性继承展开样式，`fontSize` 须为有限正数 `sp` 或 `TextUnit.Unspecified` 并跟随系统字体大小。折叠过程连续缩放展开标题，完全收起后应用收起样式。
 - **弧线标题轨迹**：存在 `navigationIcon` 时，展开标题位于导航按钮下方，折叠时沿连续弧线移动至按钮旁；按钮与操作区始终位于标题上层，标题宽度预留右侧操作区，细节见[定制差异](../guide/customizations.md#二级页大标题与弧线收起)。
@@ -91,7 +89,7 @@ fun CollapsingSearchPageExample(
     val density = LocalDensity.current
     val backdrop = rememberCouiBackdrop()
     val scroll = rememberScrollState()
-    val header = rememberCouiCollapsingAppBarState(canScroll = { scroll.maxValue > 0 })
+    val header = rememberCouiCollapsingAppBarState(scroll)
     val search = rememberCouiSearchBarState(expanded)
     val colors = CouiPageDefaults.themeColors(dark)
 
@@ -181,7 +179,7 @@ fun CollapsingSearchPageExample(
   - 如需 COUI 弹性过界回弹与同帧触边交接，可将 `verticalScroll` 替换为 [couiVerticalScroll](../effects/overscroll.md)。
   - 若宿主换用 COUI [Scaffold](scaffold.md)，横向安全区与默认 `backdrop` 均由容器自动处理，可省略顶栏上的横向 `windowInsetsPadding` 和手动 `.couiBackdrop(backdrop)`。
 - **搜索遮罩与无障碍控制**：
-  - `CollapsingTopAppBar` 与 `SearchBar` 共享同一个 `search` 状态。展开搜索前会记录恢复位置（完全折叠时恢复折叠，其余恢复展开），`search.active` 期间锁定顶栏普通滚动，退场视觉回位后同帧释放顶栏滚动与底层正文交互。
+  - `CollapsingTopAppBar` 与 `SearchBar` 共享同一个 `search` 状态。展开搜索前会记录恢复位置（完全折叠时恢复折叠，其余恢复展开），`search.active` 期间锁定顶栏普通滚动，退场视觉回位后同帧释放顶栏滚动与底层正文交互；若绑定了正文 `ScrollableState` 且退出搜索或退场中途底层正文已滚离顶部（`canScrollBackward == true`），顶栏会保持折叠态、渐进模糊与搜索框滚动投影，不再恢复展开大标题。直接筛选原列表且搜索期间允许滚动正文时，应使用 `ScrollableState` 重载绑定底层正文状态。
   - 仅靠 `alpha = 0f` **无法**阻止触摸或焦点穿透。`search.active` 为 `true` 时，必须同步禁用底层正文的滚动、点击和焦点，并附加 `Modifier.clearAndSetSemantics {}` 移除无障碍子树。
   - 上层结果容器在 `search.active` 期间保持组合以播放退场动画，交互权限（含结果列表自身滚动）应绑定到 `search.expanded`（退场期间不可点击、不可滚动且清除语义）。更多输入与返回规则见[常驻搜索](search-bar.md)。
 
