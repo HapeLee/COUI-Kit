@@ -1,6 +1,7 @@
 package com.itos.coui.menu
 
 import android.graphics.Rect
+import android.os.Build
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -58,7 +59,12 @@ class CouiMenuAnchor internal constructor(
             frame.offset(windowLocation[0] - screenLocation[0], windowLocation[1] - screenLocation[1])
             val margin = editorButtonMarginPx ?: return IntRect(frame.left, frame.top, frame.right, frame.bottom)
             val root = view.rootView
-            val cutout = root.rootWindowInsets?.displayCutout
+            // DisplayCutout 自 API 28 才有；低版本按无挖孔处理，跟随可见窗口。
+            val cutout = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                root.rootWindowInsets?.displayCutout
+            } else {
+                null
+            }
             val density = view.resources.displayMetrics.density
             return IntRect(
                 maxOf(frame.left, margin, cutout?.safeInsetLeft ?: 0),

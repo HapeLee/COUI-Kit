@@ -19,6 +19,7 @@ import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.couiLineSpacing
 import com.itos.coui.text.couiTextStyle
+import com.itos.coui.text.couiTypeface
 import com.itos.coui.theme.CouiTheme
 import kotlin.math.roundToInt
 
@@ -191,11 +192,8 @@ object CouiTextFieldDefaults {
             ).value as? Typeface
         }
         return remember(configuration, density, family, themedTypeface, sizeSp, weight, fallbackFamily, lineSpacingKind) {
-            val typeface = themedTypeface ?: Typeface.create(
-                Typeface.create(fallbackFamily, Typeface.NORMAL),
-                weight,
-                false,
-            )
+            // API 26–27 没有任意数值字重的 Typeface.create，统一走 couiTypeface。
+            val typeface = themedTypeface ?: couiTypeface(fallbackFamily, weight)
             val pixels = with(density) { sizeSp.sp.toPx().roundToInt().toFloat() }
             couiTextStyle(
                 typeface, weight, pixels, couiLineSpacing(lineSpacingKind),
