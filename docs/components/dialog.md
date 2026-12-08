@@ -160,11 +160,42 @@ SingleChoiceDialog(
 - `onDismissRequest` 接收返回键和外点关闭请求。底部各按钮由自己的 `onClick` 决定行为，可复用同一个关闭回调。将组件留在组合中，用 `visible` 控制退场。
 - 默认在底部显示，宽屏宿主可传 `placement = CouiDialogPlacement.Center`。API 33+ 且有窗口背景源时默认启用模糊材质。传 `material = null` 可使用纯色表面。
 
+## 独立输入框与按钮
+
+`InputDialog` 内部的下划线输入框与 `Dialog` 操作栏按钮已拆为独立组件，分别位于 `com.itos.coui.textfield` 与 `com.itos.coui.button`，可在普通页面或自定义弹层中直接组合使用。详见 [下划线输入框](text-field.md#下划线输入框) 与 [按钮](button.md)。
+
+在 `Dialog` 的 `content` 槽位中自由组合 `UnderlinedTextField` 时，外层按 `CouiDialogDefaults.contentPadding`（`24.dp`）对齐水平边距，并给输入框传入水平 `0.dp` 的 `contentPadding`（无标题用 `PaddingValues(vertical = 15.dp)`，带 `title` 用 `PaddingValues(top = 10.dp, bottom = 11.dp)`）。**若输入框位于弹窗正文最底部、紧邻底部操作按钮，建议外层底部保留 `18.dp` 间距**（同 `InputDialog`），避免底线紧贴按钮：
+
+~~~kotlin
+var draft by rememberSaveable { mutableStateOf("") }
+UnderlinedTextField(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = CouiDialogDefaults.contentPadding)
+        .padding(bottom = 18.dp),
+    value = draft,
+    onValueChange = { draft = it },
+    contentPadding = PaddingValues(vertical = 15.dp),
+    placeholder = nameHint,
+)
+~~~
+
+独立使用 `Button`：
+
+~~~kotlin
+Button(
+    text = saveLabel,
+    onClick = { onSave(draft) },
+    enabled = draft.isNotBlank(),
+    style = CouiButtonStyle.Primary,
+)
+~~~
+
 ## 输入型弹窗
 
-需要单行输入时使用 `InputDialog`。组件提供两种状态重载：`TextFieldState` 重载（支持通过 `inputTransformation` 过滤粘贴和输入法组合编辑范围）与 `TextFieldValue` 回调重载。
+需要在弹窗中进行单行输入时使用 `InputDialog`。宿主通过 `TextFieldState` 持有草稿，可通过 `inputTransformation` 在实际编辑范围内过滤输入和粘贴。弹窗使用专用的输入排版与提示色。
 
-下面以 `TextFieldState` 重载为例，仅在输入非空时启用保存按钮：
+下面的示例仅在输入非空时启用保存按钮。
 
 ~~~kotlin
 @Composable
@@ -206,23 +237,20 @@ fun RenameDialogExample(
 
 接入 `InputDialog` 时注意以下规则：
 
+- 从值回调迁移时，用 `rememberTextFieldState(initialText = initialText)` 保存草稿，提交时读取 `state.text`。输入过滤移到 `inputTransformation`。
 - **草稿生命周期与提交**：编辑不会自动保存或关闭弹窗。若将 `rememberTextFieldState()` 放在常驻组合的弹窗外层或内部，关闭后再次打开会保留上次输入；需要每次打开清空草稿时，可在打开时重置 `state`，或改用外层 `if (visible)` 包裹。
-- **校验、计数与清除按钮**：长度限制、错误态（`counterIsError`）与 `counter` 文案均由宿主持有并传入。`clearContentDescription` 为必填无障碍描述；清除按钮仅在获焦且内容非空时出现，点击仅清空文本并保持焦点，不触发提交。使用 `TextFieldState` 重载时，程序性调用 `state.edit` 与清除操作不经过 `inputTransformation`。
+- **校验、计数与清除按钮**：长度限制、错误态（`counterIsError`）与 `counter` 文案均由宿主持有并传入。`clearContentDescription` 默认使用库内双语文案，显式传空白串会抛出异常；清除按钮仅在获焦且内容非空时出现，点击仅清空文本并保持焦点，不触发提交。程序性调用 `state.edit` 与清除操作不经过 `inputTransformation`。
 - **焦点与键盘策略**：默认 `autoFocus = true`，窗口获焦后自动请求输入焦点并弹出软键盘；设为 `false` 时需用户手动点击输入区。传入 `visible` 时，卡片会随键盘展开和收起平滑移动并同步背景采样，关闭（`visible = false`）时立即释放焦点并收起键盘；省略 `visible` 时使用系统 `ADJUST_RESIZE` 避让键盘。两种方式均**不要**在弹窗内部叠加 `imePadding()`。
 
 ### 宿主页的键盘避让
 
-宿主页如果使用 `imePadding()`，必须只在宿主自身窗口拥有焦点时启用。输入弹窗打开后，宿主页仍可能收到键盘尺寸变化；继续无条件应用 `imePadding()` 会导致页面在键盘升起前提前空出整块区域，露出窗口底色。
+输入弹窗打开后，宿主页仍可能收到键盘尺寸变化；若宿主页无条件叠加 `imePadding()`，页面会在弹窗键盘升起时跟着抬高并露出窗口底色。
 
-请在宿主页的根容器（如传给 `Scaffold` 或页面容器的 `modifier`）中使用 `LocalWindowInfo.current.isWindowFocused` 替换无条件的 `imePadding()`，该判断应放在宿主页而非 `InputDialog` 内部：
+宿主页优先在根容器外侧使用 `Modifier.background(bg).windowInsetsPadding(rememberCouiImeInsets())`（自动临时切换 `adjustResize`，并在弹窗夺焦时阻止本页占位增大，详见[宿主页面接入](../guide/secondary-pages.md#3-键盘避让ime)）；若宿主页面因自定义需求坚持使用原生 `imePadding()`，须仅在 `LocalWindowInfo.current.isWindowFocused` 为真时启用：
 
 ~~~kotlin
-val imePadding = if (LocalWindowInfo.current.isWindowFocused) {
-    Modifier.imePadding()
-} else {
-    Modifier
-}
-val pageModifier = Modifier.fillMaxSize().then(imePadding)
+val imeInsets = rememberCouiImeInsets()
+val pageModifier = Modifier.fillMaxSize().background(pageBackground).windowInsetsPadding(imeInsets)
 ~~~
 
 ## 显示加载弹窗
@@ -317,7 +345,7 @@ fun HostPageWithDialogExample(
 | `material` / `backdrop` | `null` | API 33+ 背景材质配置与窗口背景源；`material` 非空时必须同时具备 API 33+ 与有效背景源。 |
 | `themeTint` | `CouiTheme.materialTintFor(dark)` | 模糊材质染色基准色，采用库内固定染色强度；传 `Color.Transparent` 关闭染色。仅 `material != null` 时生效，`material == null` 忽略。 |
 | `properties` | `usePlatformDefaultWidth = false` | `DialogProperties` 配置；`InputDialog` 额外要求保留 `decorFitsSystemWindows = true`。 |
-| `autoFocus` | `true` | 仅 `InputDialog` 可用；窗口获焦后自动请求输入焦点并弹出键盘。 |
+| `autoFocus` | `true` | `InputDialog` 窗口获焦后自动请求输入焦点并弹出键盘（独立的 `UnderlinedTextField` 默认为 `false`）。 |
 
 ## 装配注意事项
 
@@ -328,5 +356,5 @@ fun HostPageWithDialogExample(
 
 ## 源码与完整示例
 
-- **公开入口与预设** [Dialog.kt](../../coui/src/main/java/com/itos/coui/dialog/Dialog.kt)、[SingleChoiceDialog.kt](../../coui/src/main/java/com/itos/coui/dialog/SingleChoiceDialog.kt)、[InputDialog.kt](../../coui/src/main/java/com/itos/coui/dialog/InputDialog.kt)、[LoadingDialog.kt](../../coui/src/main/java/com/itos/coui/dialog/LoadingDialog.kt)、[CouiDialogButton.kt](../../coui/src/main/java/com/itos/coui/dialog/CouiDialogButton.kt)、[CouiDialogDefaults.kt](../../coui/src/main/java/com/itos/coui/dialog/CouiDialogDefaults.kt)
+- **公开入口与预设** [Dialog.kt](../../coui/src/main/java/com/itos/coui/dialog/Dialog.kt)、[SingleChoiceDialog.kt](../../coui/src/main/java/com/itos/coui/dialog/SingleChoiceDialog.kt)、[InputDialog.kt](../../coui/src/main/java/com/itos/coui/dialog/InputDialog.kt)、[LoadingDialog.kt](../../coui/src/main/java/com/itos/coui/dialog/LoadingDialog.kt)、[CouiDialogDefaults.kt](../../coui/src/main/java/com/itos/coui/dialog/CouiDialogDefaults.kt)（独立组件见 [Button.kt](../../coui/src/main/java/com/itos/coui/button/Button.kt)、[UnderlinedTextField.kt](../../coui/src/main/java/com/itos/coui/textfield/UnderlinedTextField.kt)）
 - **Demo 完整示例**：[DemoDialogSamples.kt](../../demo/src/main/java/com/itos/coui/demo/DemoDialogSamples.kt)、[DemoDialogInputSample.kt](../../demo/src/main/java/com/itos/coui/demo/DemoDialogInputSample.kt)

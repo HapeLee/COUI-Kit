@@ -22,6 +22,8 @@ Status: implemented
 
 直接越界释放与惯性触边使用不同的显示映射和积分入口。高速同向释放保留初速度，高速反向先回到边界。纵向反向阻尼按候选 COUIRecyclerView 实际读取的 `scrollX` 计算，本纵向入口该值为零；跨边界余量交回 Compose 父链属于公开平台适配。
 
+ColorOS 的像素拼接长截图会注入带专用来源标记的触摸。[纵向回弹节点](../../../../coui/src/main/java/com/itos/coui/scroll/CouiOverscrollEffect.kt)在首次按下时区分该手势，停止旧回弹并清除显示位移。该手势及其松手惯性只滚动正文，到边时按现有滚动链返回消费量。下一次普通输入恢复边界回弹。
+
 ### 实例参数与尺寸
 
 每个物理轴根据自己的 `animationLevel` 选择摩擦：低于 3 使用 0.2，其余使用原厂初始化后的 0.24。原厂在进程内使用同一系统等级，本库允许不同组件独立配置，因此不保留首个低等级实例改变其他实例摩擦的构造副作用。该决定部分替代 [ChipTab](../feature/2026-10-24-chip-tab.md) 的旧选择；积分公式、预测、速度分段、张力和 scrollView 临时位置语义不变。
@@ -38,7 +40,7 @@ Status: implemented
 
 图标、输入与清除操作通过满幅 BasicTextField 的 `decorationBox` 排列，使胶囊留白也属于输入的触摸和语义范围。清除保留独立操作。固定输入重定位边界与既有顶栏搜索共用。
 
-四条动画通道直接使用 CouiSpring。状态创建位置持有其生命周期；仅移除搜索节点时，保留的 state 仍可供标题与结果读取，输入和图层随节点释放。宽度与取消通道有运行中重定向依据；页面与结果的 OEM setter 语义尚未闭合，保留连续重定向适配。
+四条动画通道直接使用 CouiSpring 默认最小变化量（`1f` 对应 `0..1000` 量程；此前误沿用归一化尺度的 `0.001f` 会使欠阻尼回弹尾声拖长至约 `1.4s` 并触发二次过零）。状态创建位置持有其生命周期；仅移除搜索节点时，保留的 state 仍可供标题与结果读取，输入和图层随节点释放。`active` 仍作为结果层挂载、底层正文门控、折叠顶栏滚动锁与搜索滚动投影锁的单一状态，不另公开独立滚动锁属性；收起时仅在结果层结束、宽度/取消过零且页面回落至阈值内并处于下降段后单向结束，既不等待胶囊欠阻尼回弹尾声，也避免快速展开后立即取消因初速度或 AndroidX `mPendingPosition` 半帧冲高引发多次翻转。此退场收口阈值属于针对公开弹簧装配的连续性适配，不表述为已确认的 OEM 行为。宽度与取消通道有运行中重定向依据；页面与结果的 OEM setter 语义尚未闭合，保留连续重定向适配。
 
 ### 折叠、文字与共享效果
 
@@ -67,6 +69,7 @@ AndroidX 依据为 Foundation/UI 1.12.0 与 1.13.0-alpha02 的官方 source jar�
 
 ### 原厂调用与反例
 
+- PLK110 的 `PLK110_17.0.1.201(CN01)` 和系统截图 17.9.0 在 Demo 中识别到 `AndroidComposeView` 的截图回调，但像素拼接流程未选中原生滚动节点，日志为 `mScrollNode=null`，最终报告为 `Process={"Single":1,"Pixel":5}`。同机 `Screenshot.apk` 中 `MotionInjector` 在两种注入通道写入 `SOURCE_INJECT_TOUCHSCREEN` 对应的来源值。常规触摸仍使用 `SOURCE_TOUCHSCREEN`。此来源值是 ColorOS 兼容依据，框架或截图组件改用其他标记时须重新核对。
 - `COUIPreferenceFragment.onCreateRecyclerView` 确认列表入口。`COUIRecyclerView.ViewFlinger.run` 先 `overScrollBy` 本帧 residual，再将当前速度交给 `notifyVerticalEdgeReached`；`scrollByInternal` 的纵向反向分支读取 `getScrollX`，Java 与 smali 一致。
 - UP 在速度超过阈值时调用 `setCurrVelocityY`，反向另启 fling，同向直接 springBack。`COUIPhysicalAnimationUtil` 决定整数阻尼与 overfling 映射，`ReboundOverScroller` 持有当前、临时位置与速度；中断的临时积分规则见[分类栏滚动中断](2026-10-24-chip-scroll-interruption.md)。
 - 惯性越界中 DOWN 后没有 MOVE 时，只有真实 UP 将 scrollType 3 改为 2；CANCEL 的 springBack 使用当前可见位置并保留 type 3 映射。进入拖动的 MOVE 才切为 type 2。
@@ -87,6 +90,7 @@ AndroidX 依据为 Foundation/UI 1.12.0 与 1.13.0-alpha02 的官方 source jar�
 
 - 手写短页拖动可以绕开零范围门控，但需重复速度、多指、取消和父级分发，采用 Foundation scrollable。
 - 触边只传剩余速度更容易接入，但丢失当帧位移并重启自由 fling，采用位置与速度直接交接。
+- 读取 `LocalScrollCaptureInProgress` 能识别 Compose 截图回调。像素拼接流程通过触摸滚动，系统也没有找到可设置 `OVER_SCROLL_NEVER` 的原生滚动节点，因此使用该流程已经写入的触摸来源。
 - 静态摩擦可保留原厂首次构造副作用，但破坏库中独立实例的配置语义，改为每轴参数。
 - 不可见命中层或语义遮挡器可阻止穿透，但重复维护几何或增加点击所有者，采用真实节点变换与 BasicTextField decorationBox。
 - 公共 Typography 合并全部角色可集中参数，但扩大组件耦合；继续复制则保留重复算法，只共享两段纯计算。

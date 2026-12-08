@@ -66,6 +66,7 @@ fun AboutRowExample(
 - **`contentPadding`**：控制行内留白，默认水平 `CouiPageDefaults.rowPadding`（`16.dp`）、垂直 `CouiPageDefaults.contentPadding`（`10.dp`）。
 - **`iconSize`**：控制左侧图标槽尺寸，默认 `CouiPageDefaults.iconSize`（`24.dp`），与文字间距为 `CouiPageDefaults.iconSpacing`（`16.dp`）。
 - **外部高度约束**：默认最小行高为 `CouiPageDefaults.rowMinHeight`（`48.dp`），外部可通过 `Modifier.height` 或 `Modifier.heightIn` 调整（与图标行对齐的分隔线计算见 [Divider](divider.md#与图标行对齐)）。
+- **多项分组首尾留白**：位于非单项 [Group](group.md#多项分组的首尾留白) 首项或尾项时，将额外的 `2.dp` 顶部/底部间距并入 `contentPadding` 并同步提高 `defaultMinSize(minHeight = CouiPageDefaults.rowMinHeight + 2.dp)`（位于 `couiButtonFeedback` 之前），使点击热区与按压遮罩覆盖到卡片边缘；单项分组不加。
 
 ## 配色与文字
 
@@ -88,7 +89,7 @@ fun AboutRowExample(
 
 - **排版角色（`CouiTextKind`）**：选择固定的 COUI 系统字体与度量预设（不读取 `CouiTypography` 的普通文本样式）。`ItemTitle`、`ItemSummary` 与 `GroupFooter` 默认按逻辑起始边对齐（`TextAlign.Start`），其余角色默认居中，均可传入 `textAlign` 覆盖。从旧版升级时，将 `CouiTextKind.PreferenceTitle` 改为 `CouiTextKind.ItemTitle`。
 - **颜色优先级**：省略 `Text.color` 或传入 `Color.Unspecified` 时，依次使用已提供的 `LocalCouiContentColor.current` 与当前 `CouiTheme.colorScheme.onSurface`；显式传入 `color` 始终优先。未包 `CouiTheme` 时也能跟随系统深浅色。
-- **行数与溢出**：`CouiTextKind.SheetTitle` 用于 [Sheet 面板](bottom-sheet.md)的居中单行标题，默认 `maxLines = 1`、`overflow = TextOverflow.Ellipsis`；其余角色默认 `maxLines = Int.MAX_VALUE`、`overflow = TextOverflow.Clip`。可传入 `maxLines`（须大于 `0`）和 `overflow` 覆盖默认值，`onLineCount` 返回实际排版行数。
+- **行数与溢出**：`CouiTextKind.SheetTitle` 用于 [Sheet 面板](bottom-sheet.md)的居中单行标题，默认 `maxLines = 1`、`overflow = TextOverflow.Ellipsis`；`CouiTextKind.Button` 用于[按钮](button.md)与弹窗操作文案，默认 `maxLines = 2`、`overflow = TextOverflow.Ellipsis` 且字号按原厂规则限幅至 `1.35x`；其余角色默认 `maxLines = Int.MAX_VALUE`、`overflow = TextOverflow.Clip`。可传入 `maxLines`（须大于 `0`）和 `overflow` 覆盖默认值，`onLineCount` 返回实际排版行数。
 - **自定义文本复用**：在 `BasicText` 或输入框中使用同一排版时，调用 `rememberCouiTextStyle(kind)` 获取 `TextStyle`。
 
 ## 参数速查

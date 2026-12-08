@@ -33,6 +33,7 @@
     <string name="menu_blur_summary">关闭后，示例菜单使用纯色背景。</string>
     <string name="menu_anchors">菜单定位</string>
     <string name="menu_button_anchor">按按钮位置弹出</string>
+    <string name="menu_selection_checkmark">单选项右侧显示勾</string>
     <string name="menu_touch_anchor">菜单跟随手指按下的位置弹出。</string>
     <string name="menu_checkable">勾选项与分隔线</string>
     <string name="menu_show_details">显示详情</string>
@@ -76,6 +77,7 @@
     <string name="chip_tab_title">ChipTab</string>
     <string name="chip_category_number">分类 %1$d</string>
     <string name="chip_enable">启用 ChipTab</string>
+    <string name="chip_compact_categories">精简分类</string>
     <string name="chip_show_icon_button">显示图标标签</string>
     <string name="chip_solid_background">纯色背景</string>
     <string name="chip_categories">选择分类</string>

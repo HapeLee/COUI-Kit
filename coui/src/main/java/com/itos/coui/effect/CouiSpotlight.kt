@@ -53,6 +53,7 @@ enum class SpotlightPreset(
     OpaqueMedium1(0.6f, 0.8f, 500f),
     OpaqueSmall2(1f, 0.15f, 500f, SpotlightBlend.Plus),
     OpaqueMedium2(1f, 0.15f, 500f, SpotlightBlend.Plus),
+    TransparentMedium1(0.5f, 0.3f, 500f),
     ChipTab(0.2f, 0.3f, 600f, SpotlightBlend.SrcOver, SpotlightBlend.Plus, 0.1f, 0.5f, 0f),
 }
 

@@ -46,6 +46,7 @@ internal fun ChipTabSample(dark: Boolean) {
 private fun ChipTabMaterialSample(dark: Boolean) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var enabled by rememberSaveable { mutableStateOf(true) }
+    var compact by rememberSaveable { mutableStateOf(false) }
     var showIconButton by rememberSaveable { mutableStateOf(false) }
     var solidBackground by rememberSaveable { mutableStateOf(true) }
     var categoriesOpen by rememberSaveable { mutableStateOf(false) }
@@ -55,11 +56,9 @@ private fun ChipTabMaterialSample(dark: Boolean) {
         R.string.chip_category_archive, R.string.chip_category_shared,
         R.string.chip_category_all,
     ).map { stringResource(it) }
-    val rendering = remember(labels.size) { runCatching { List(labels.size) { CouiFloatingRenderer.standalone() } } }
-    val buttonRendering = remember { lazy(LazyThreadSafetyMode.NONE) { runCatching { CouiFloatingRenderer.standalone() } } }
-    val buttonResult = if (showIconButton || buttonRendering.isInitialized()) buttonRendering.value else null
-    val renderers = rendering.getOrNull()
-    val buttonRenderer = buttonResult?.getOrNull()
+    val compactKeys = listOf(labels.lastIndex, 0, 1)
+    val categoryKeys = if (compact) compactKeys else labels.indices.toList()
+    val buttonRendering = remember { runCatching { CouiFloatingRenderer.standalone() } }
     val backdrop = rememberCouiBackdrop()
     val anchor = rememberCouiMenuAnchor()
     val backgroundColor = if (solidBackground) {
@@ -68,12 +67,16 @@ private fun ChipTabMaterialSample(dark: Boolean) {
     Group {
         DemoSwitchPreference(title = stringResource(R.string.chip_enable), checked = enabled, onCheckedChange = { enabled = it })
         Divider()
+        DemoSwitchPreference(title = stringResource(R.string.chip_compact_categories), checked = compact, onCheckedChange = {
+            compact = it
+            if (it && selected !in compactKeys) selected = compactKeys.first()
+        })
+        Divider()
         DemoSwitchPreference(title = stringResource(R.string.chip_show_icon_button), checked = showIconButton, onCheckedChange = { showIconButton = it })
         Divider()
         DemoSwitchPreference(title = stringResource(R.string.chip_solid_background), checked = solidBackground, onCheckedChange = { solidBackground = it })
     }
-    if (renderers == null || (showIconButton && buttonRenderer == null)) {
-        val failure = checkNotNull(rendering.exceptionOrNull() ?: buttonResult?.exceptionOrNull())
+    val buttonRenderer = buttonRendering.getOrElse { failure ->
         Text(stringResource(R.string.renderer_error, failure.message ?: failure.javaClass.simpleName),
             color = MaterialTheme.colorScheme.error)
         return
@@ -83,28 +86,24 @@ private fun ChipTabMaterialSample(dark: Boolean) {
         Box(Modifier.matchParentSize().couiBackdrop(backdrop).background(backgroundColor))
         ChipTabRow(
             modifier = Modifier.fillMaxWidth().align(Alignment.Center),
-            items = labels.mapIndexed { index, label ->
-                CouiChipTabItem(index, label)
-            },
+            items = categoryKeys.map { key -> CouiChipTabItem(key, labels[key]) },
             selectedKey = selected, onSelectedKeyChange = { selected = it as Int }, backdrop = backdrop, dark = dark,
-            enabled = enabled, itemSpacing = 8.dp, renderers = renderers,
+            enabled = enabled, itemSpacing = 8.dp,
             leadingActionVisible = showIconButton,
-            leadingAction = if (buttonRenderer != null) {
-                {
-                    Box {
-                        ChipTabButton(modifier = Modifier.couiMenuAnchor(anchor),
-                            onClick = { anchor.open { categoriesOpen = true } },
-                            contentDescription = stringResource(R.string.chip_categories), backdrop = backdrop,
-                            dark = dark, enabled = enabled && showIconButton, renderer = buttonRenderer) {
-                            Icon(DemoIcons.Tune, null, tint = LocalCouiContentColor.current)
-                        }
-                        Menu(expanded = categoriesOpen, onDismissRequest = { categoriesOpen = false },
-                            anchor = anchor, style = demoMenuStyle(dark), headerText = stringResource(R.string.chip_categories),
-                            items = labels.mapIndexed { index, label -> CouiMenuItem(index, label, selected = selected == index) },
-                            onItemClick = { item -> selected = item.value; categoriesOpen = false })
+            leadingAction = {
+                Box {
+                    ChipTabButton(modifier = Modifier.couiMenuAnchor(anchor),
+                        onClick = { anchor.open { categoriesOpen = true } },
+                        contentDescription = stringResource(R.string.chip_categories), backdrop = backdrop,
+                        dark = dark, enabled = enabled && showIconButton, renderer = buttonRenderer) {
+                        Icon(DemoIcons.Tune, null, tint = LocalCouiContentColor.current)
                     }
+                    Menu(expanded = categoriesOpen, onDismissRequest = { categoriesOpen = false },
+                        anchor = anchor, style = demoMenuStyle(dark), headerText = stringResource(R.string.chip_categories),
+                        items = categoryKeys.map { key -> CouiMenuItem(key, labels[key], selected = selected == key) },
+                        onItemClick = { item -> selected = item.value; categoriesOpen = false })
                 }
-            } else null,
+            },
         )
     }
 }

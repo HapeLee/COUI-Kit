@@ -2,7 +2,7 @@
 
 Status: implemented
 
-窗口参数更新顺序与 Demo 编辑范围的后续修复见[输入预设审查修正](../bug-fix/2026-10-28-dialog-review-window-and-edit-range.md)。原 TextFieldValue 调用保持，真实事务过滤新增同名 TextFieldState 重载；本篇早期按字符串差异推断替换区间及由内容 SideEffect 写窗口模式的实现说明不再作为当前依据。
+窗口参数更新顺序与 Demo 编辑范围见[输入预设审查修正](../bug-fix/2026-10-28-dialog-review-window-and-edit-range.md)。
 
 ## Problem
 
@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-在 dialog 包提供 InputDialog 预设，复用 AlertDialog 的窗口、标题、操作按钮、位置、项目材质及取消路径。预设只补输入区，不新增输入框组件、窗口后端或 Shader。TextFieldValue 与 onValueChange 由宿主持有草稿、选区和输入法组合区；计数文案、计数错误色、确认启用及保存回调均受控。清除回调空值并保留编辑焦点，不提交确认。
+在 dialog 包提供 InputDialog 预设，复用 Dialog 的窗口、标题、操作区、位置、项目材质及取消路径。预设装配 `com.itos.coui.textfield` 中的 [UnderlinedTextField](../../../../coui/src/main/java/com/itos/coui/textfield/UnderlinedTextField.kt)，并应用设备名称弹窗的原厂输入排版与提示色（退场期停用交互但不闪变禁用文字色）。独立使用的 UnderlinedTextField 默认跟随 TextField 的正文排版与独立配色类 `CouiUnderlinedTextFieldColors`。输入框持有焦点线、清除及计数布局，窗口 IME 策略与退场清焦归 InputDialog。宿主通过 TextFieldState 持有草稿、选区和输入法组合区，计数、确认条件与保存仍由宿主处理。清除直接编辑草稿并保留焦点。
 
 ### 原厂依据与承载
 
@@ -18,11 +18,11 @@ Status: implemented
 
 实际入口为 PhoneNamePreferenceController.handlePreferenceTreeClick → showAlertDialog，主题 COUIAlertDialog.SingleInput → BottomAssignment → coui_bottom_assignment_alert_dialog_layout，并装配 coui_single_inputview_bottom_alert_dialog_layout 内的 COUIInputView。不是蓝牙页的 BluetoothNameDialogFragment，也不是仅含普通 EditText 的另一个布局。标题和按钮继续使用普通弹窗同一组样式；initContentSpacing / initMessagePadding 对自定义内容使用的正文底间距由预设内部装配。预设通过 content slot 复用内部 DialogText 绘制正文，避免修改普通警告的默认间距。
 
-输入区沿 COUIInputView.instanceCOUIEditText → COUIInputViewStyle → Widget.COUI.InputPreference / Input 追到 couiTextBodyL、line 背景与单行分支；updatePadding 的无标题上下留白、输入最小内容高度、button_layout 及 count/delete 的间距均在 DialogInputDefaults 与内部字体角色维护。输入与计数使用目标资源的字体和度量，不继承宿主 M3 Typography。清除图标按原厂圆与镂空交叉几何重新绘制，不复制 APK 资源文件。
+输入区沿 COUIInputView.instanceCOUIEditText → COUIInputViewStyle → Widget.COUI.InputPreference / Input 追到 couiTextBodyL、line 背景与单行分支。无标题上下留白、输入最小内容高度、button_layout 及 count/delete 的间距由 UnderlinedTextFieldDefaults 维护。弹窗的输入与计数继续使用目标资源的度量。清除图标按原厂圆与镂空交叉几何绘制。
 
 焦点线沿 COUIEditText.updateLineModeBackground → animateToShowBackground → draw：正常线与焦点线分别量化为像素，焦点宽度从物理左侧展开，使用 COUIInEaseInterpolator。失焦的 draw 分支不画焦点线，预设停止并清理对应协程；再次获焦从起点启动。计数达到上限只改变计数颜色，不冒充网络校验后的整个输入框错误动画。清除按钮依 COUIInputView.updateDeleteButton 的获焦、非空分支显示。
 
-原厂通过 setSoftInputMode(5) 与 SettingsUtils.showSoftInput 请求焦点和键盘。预设用 LocalWindowInfo 等待实际窗口获焦，再通过 FocusRequester / SoftwareKeyboardController 请求输入；不使用固定延时。已读当前依赖中 DialogWrapper.updateParameters 的实际字节码：decorFitsSystemWindows=true 设置 softInputMode=0，false 在 API 31+ 设置 ADJUST_NOTHING。因此预设要求 decorFitsSystemWindows=true，并在所属窗口显式设置 ADJUST_RESIZE；autoFocus 开启时附加 ALWAYS_VISIBLE，关闭时保留 STATE_UNCHANGED。不是把默认策略误称为已确认的 resize；内容不再重复叠加 imePadding。窗口退出由原有 Dialog 生命周期释放，未添加全局键盘隐藏或全局焦点清除。
+原厂通过 setSoftInputMode(5) 与 SettingsUtils.showSoftInput 请求焦点和键盘。输入框用 LocalWindowInfo 等待实际窗口获焦，再通过 FocusRequester / SoftwareKeyboardController 请求输入。已读当前依赖中 DialogWrapper.updateParameters 的实际字节码，decorFitsSystemWindows=true 设置 softInputMode=0，false 在 API 31+ 设置 ADJUST_NOTHING。因此预设要求 decorFitsSystemWindows=true，并在所属窗口显式配置键盘策略。autoFocus 开启时附加 ALWAYS_VISIBLE，关闭时保留 STATE_UNCHANGED。使用受控退场时，由 InputDialog 在所拥有的窗口内释放焦点并收起键盘。
 
 ### Demo 的业务策略
 
@@ -35,9 +35,9 @@ DemoDialogInputSample 只消费公开预设，示例名称由 DialogSample 保�
 | 操作 | 原厂入口 | 当前承载 |
 | --- | --- | --- |
 | 打开与再次打开 | showAlertDialog / initialize / setText | Demo 建立草稿，预设等待窗口焦点并请求输入 |
-| 编辑、选区、粘贴与中文组合 | Utf8ByteLengthFilter / TextWatcher | 宿主过滤 TextFieldValue 并保留有效选区/组合区 |
+| 编辑、选区、粘贴与中文组合 | Utf8ByteLengthFilter / TextWatcher | Foundation 持有编辑事务，宿主在 InputTransformation 中按真实替换范围过滤 |
 | 计数与达到上限 | OnEditTextChangeListener | 宿主计算 counter / counterIsError，预设绘制 |
-| 清除与失焦 | initDeleteButton / updateDeleteButton / updateLineModeBackground | 受控空值回调、获焦显示、焦点线协程收尾 |
+| 清除与失焦 | initDeleteButton / updateDeleteButton / updateLineModeBackground | 直接清空 TextFieldState、获焦显示、焦点线协程收尾 |
 | 保存 | TextWatcher / verifyDeviceName 的本地提交分支 | Demo 校验后更新示例名称并关闭，不接系统业务 |
 | 取消、返回、外点及移除 | 原 AlertDialog / onDialogDismissed | 复用 AlertDialog 的关闭请求，宿主销毁草稿 |
 | 按钮 UP / CANCEL / 父接管 | 普通弹窗的公共触摸链 | 保留 PR 中 3b346e7 的滚动取消修复，不复制或覆盖 |
@@ -51,7 +51,7 @@ DemoDialogInputSample 只消费公开预设，示例名称由 DialogSample 保�
 
 ## Consequences
 
-库新增的是普通弹窗的专门预设，不改变现有 AlertDialog 签名、普通间距或共享材质默认行为。宿主能直接调用标准输入弹窗，但仍需正确保存 TextFieldValue、计算校验并处理确认和取消。公开 API 不预设字符上限、语言、设备名或真实系统写入。
+宿主可以用普通弹窗的同一窗口配置显示标准输入预设，并负责 TextFieldState、校验、确认和取消。字符上限、输入规则和保存由宿主决定。
 
 输入、计数和下划线需要随 Compose 编辑承载维护；OEM 光标/选区菜单、私有窗口调度、网络错误抖动动画与跨 ROM 字体不因此等价。键盘弹出/收起、横屏和极矮窗口、中文 IME、TalkBack、RTL、焦点反向及 GPU 动画中段仍需设备验收，源码和 Release 构建不能替代验收。
 
@@ -64,7 +64,7 @@ DemoDialogInputSample 只消费公开预设，示例名称由 DialogSample 保�
 ## Existing-note audit
 
 - [普通弹窗](2026-10-24-coui-alert-dialog.md)：部分重叠；窗口、材质、操作区与取消沿用该决定，本篇持有用户新增的专门输入预设与宿主输入边界，双方互链。
-- [公开 API 收口](../architecture/2026-10-23-public-api-boundary.md)、[模块边界](../architecture/2026-10-21-coui-module-boundary.md)：继续沿用；没有为 Demo 暴露内部窗口、文字或普通输入框。
+- [公开 API 收口](../architecture/2026-10-23-public-api-boundary.md)、[模块边界](../architecture/2026-10-21-coui-module-boundary.md)：继续沿用；窗口与弹窗内部排版保持 internal，独立下划线输入框与胶囊按钮分别按组件族归属 `textfield` 与 `button`。
 - [菜单输入](../bug-fix/2026-10-15-coui-submenu-input-dispatch.md)、[顶栏搜索](../bug-fix/2026-10-20-topappbar-search-transition-boundaries.md)、ChipTab 与其他 Demo 记录：不被本预设取代；本次不改变其输入和合成。
 
 没有同范围 proposed / rejected 需要删除或归档。

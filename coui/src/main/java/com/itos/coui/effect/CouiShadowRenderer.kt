@@ -35,7 +35,7 @@ class CouiShadowRenderer(surfaceCount: Int = 1) {
     private val specifications = shared.specifications
     private val lutShader = shared.lutShader
     private val clipShaders = arrayOfNulls<RuntimeShader>(2)
-    private val slots = Array(surfaceCount) { arrayOfNulls<ProjectionDraw>(2) }
+    private val slots = Array(surfaceCount) { Array(2) { ProjectionSlot() } }
 
     /** 长度均为像素; 网格包含轴向缩放, Canvas 只承接平移, alpha 不再由外层重复相乘。 */
     fun draw(canvas: Canvas, slot: Int, width: Float, height: Float, sx: Float, sy: Float,
@@ -57,8 +57,9 @@ class CouiShadowRenderer(surfaceCount: Int = 1) {
                 if (localOrigin) 0f else windowX, if (localOrigin) 0f else windowY, alpha < 1f,
                 elevation, lightY, lightZ, lightRadius, outline,
                 radius.coerceIn(0f, min(width, height) * 0.5f), clipping)
-            val draw = slots[slot][index]?.takeIf { it.key == key } ?: makeDraw(key, index == 1).also {
-                slots[slot][index] = it
+            val projectionSlot = slots[slot][index]
+            val draw = projectionSlot.draw?.takeIf { it.key == key } ?: makeDraw(projectionSlot, key, index == 1).also {
+                projectionSlot.draw = it
             }
             updateColor(draw, argb)
             draw.node?.let { canvas.drawRenderNode(it) } ?: draw.mesh?.let {
@@ -72,7 +73,7 @@ class CouiShadowRenderer(surfaceCount: Int = 1) {
         }
     }
 
-    private fun makeDraw(key: ShadowKey, spot: Boolean): ProjectionDraw {
+    private fun makeDraw(slot: ProjectionSlot, key: ShadowKey, spot: Boolean): ProjectionDraw {
         val oval = key.outline == CouiShadowOutline.Oval
         val projection = floatingShadowGeometry(key.width, key.height, key.sx, key.sy, key.x, key.y,
             key.elevation, key.lightY, key.lightZ, key.lightRadius, key.transparent, oval, spot,
@@ -100,8 +101,12 @@ class CouiShadowRenderer(surfaceCount: Int = 1) {
             paint.shader = lutShader
             return ProjectionDraw(key, projection, paint, mesh = mesh, node = node)
         }
-        val capsuleClip = if (!oval && key.clipping) RuntimeShader(SharedShadowResources.materialClipSource).apply {
-            setFloatUniform("u_rect", rect.left, rect.top, rect.right, rect.bottom)
+        val capsuleClip = if (!oval && key.clipping) {
+            val shader = slot.capsuleClip ?: RuntimeShader(SharedShadowResources.materialClipSource).also {
+                slot.capsuleClip = it
+            }
+            shader.setFloatUniform("u_rect", rect.left, rect.top, rect.right, rect.bottom)
+            shader
         } else null
         paint.shader = if (projection.fast) lutShader else capsuleClip
         return ProjectionDraw(key, projection, paint, mesh = mesh,
@@ -187,6 +192,11 @@ class CouiShadowRenderer(surfaceCount: Int = 1) {
         val x: Float, val y: Float, val transparent: Boolean, val elevation: Float,
         val lightY: Float, val lightZ: Float, val lightRadius: Float, val outline: CouiShadowOutline,
         val radius: Float, val clipping: Boolean)
+
+    private class ProjectionSlot {
+        var draw: ProjectionDraw? = null
+        var capsuleClip: RuntimeShader? = null
+    }
 
     private class ProjectionDraw(val key: ShadowKey, val projection: ShadowProjection, val paint: Paint,
         val mesh: Mesh? = null, val node: RenderNode? = null, val path: Path? = null,

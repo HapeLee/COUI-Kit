@@ -1,6 +1,75 @@
 # 更新记录（CHANGELOG）
 
-COUI-Kit 处于早期预览阶段。本文记录公开 API、行为、接入和兼容要求的变化。日期以提交合并时间为准；版本归档以真实 Git Tag 和发行产物为准。
+本文记录公开 API、行为、接入和兼容要求的变化。日期以提交合并时间为准；版本归档以真实 Git Tag 和发行产物为准。
+
+- **版本规则**：从 `17.0.0` 起，前两位跟随参考的 ColorOS 系统基线（如 `17.0`、`17.1`），第三位为该基线下的库正式版序号（同步发布至 Maven Central 与 JitPack）；正式版之间的高频预览使用下一正式版的 `-alphaN` 后缀（仅发布至 JitPack）。`coui`、`coui-material3` 与 `coui-icons` 始终同版本同步发布。
+
+## [17.0.1-alpha1] - 2026-12-07
+
+### 新增与改进
+
+- 优化 Android 14 及以上版本的底部导航和搜索栏等浮动表面的渲染性能，跳过采样范围外的图层，并复用多处使用的光晕和无模糊材质滤镜输出（#44）。[浮动表面](docs/effects/floating-surfaces.md)
+
+### 升级说明
+
+- 无破坏性变更，直接升级版本号即可生效。
+- 17.0.1-alpha1 仅通过 JitPack 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:17.0.1-alpha1`。`coui-material3` 和 `coui-icons` 请同步升级到同一版本。[JitPack 接入](docs/guide/getting-started.md#jitpack)
+
+## [17.0.0] - 2026-12-05
+
+首个正式版，对标 ColorOS 17.0 基线。
+
+### 新增与改进
+
+- 新增输入框组件族 `com.itos.coui.textfield`（Android 12 / API 31+），包含无边框输入行 `TextField`、前置下拉触发器 `TextFieldSelector` 与焦点下划线输入框 `UnderlinedTextField`（从 `InputDialog` 抽离复用），以及 `CouiTextFieldDefaults`、`CouiTextFieldColors` 与 `CouiUnderlinedTextFieldColors`。[输入框](docs/components/text-field.md)
+  - `TextField` 与 `UnderlinedTextField` 均提供 `String` 值回调与 `TextFieldState` 两套重载，统一支持静态顶部小标题 `title`（对齐原厂 `COUIInputPreference` `16sp` Medium 标题配 `15sp` 正文与上 `10.dp` / 间距 `4.dp` / 下 `11.dp` 留白，点击标题自动聚焦）、单/多行（`minLines` / `maxLines`）、`autoFocus` 窗口获焦自动弹键盘、`leading` / `trailing` 槽位与 `contentPadding`（默认水平 `16.dp` 对齐 `Group` 卡片）。
+  - `UnderlinedTextField` 额外提供焦点展开下划线（带 `leading` 时从输入区起边开始绘制）、可选内置 `×` 清除按钮（`clearable`，默认内置中英文无障碍文案）与右侧计数（`counter` / `counterIsError`）；带标题与多行模式下右侧槽位居中对齐文本且清除按钮显隐零跳动。
+  - `TextFieldSelector` 提供标签文案、旋转倒三角与可选竖向分隔线，可与 `Menu` 组合实现前置类型选择输入行。
+- 新增独立胶囊文字按钮 `com.itos.coui.button.Button`（从 `Dialog` 操作按钮抽离复用）及 `CouiButtonStyle`、`CouiButtonColors`、`CouiButtonDefaults`，提供 `Secondary`（默认）、`Primary` 与 `Transparent` 三档样式与按压拖拽接管防父页滚动；默认普通填色支持 API 31+（API 33+ 叠加轮廓光与跟手光），传入不含本按钮的不透明兄弟 `backdrop` 时支持 Android 14（API 34+）实时背景模糊材质与 `themeTint` 染色；同步新增 `SpotlightPreset.TransparentMedium1`。[按钮](docs/components/button.md)
+- 优化 `TopAppBarButton`（API 34+）：支持在顶栏外独立使用，新增显式 `backdrop: CouiBackdrop` 重载；省略 `backdrop` 时优先采样顶栏表面，顶栏外自动读取 `ProvideCouiBackdrop` 或 COUI `Scaffold` 栏位背景源，并由独立按钮接管越过系统触摸阈值的拖动事件。[顶栏](docs/components/top-app-bar.md#在顶栏外使用按钮)
+- 优化 `InputDialog` 与 `Dialog`：`InputDialog` 内部复用 `UnderlinedTextField`，`clearContentDescription` 改为可选并内置中英文默认文案；`Dialog` 补充 `Transparent` 操作层级配色，并将 `CouiDialogActionStyle` / `CouiDialogActionColors` 统一为 `CouiButtonStyle` / `CouiButtonColors` 的类型别名。[弹窗](docs/components/dialog.md)
+- 新增 `rememberCouiMenuAnchor(horizontalMargin)` 按钮居中菜单锚点，并在按钮锚点定位中支持叠加 `offset` 与 RTL 布局方向。[菜单](docs/components/menu.md)
+
+### 升级说明
+
+- **破坏性变更**：`InputDialog` 移除旧的 `value: TextFieldValue` / `onValueChange` 重载，统一使用 `state: TextFieldState` 入口（调用方改为 `rememberTextFieldState` 并通过 `inputTransformation` 做输入过滤）；`clearContentDescription` 改为可选参数，省略时使用库内双语文案。
+- `CouiDialogActionStyle` 与 `CouiDialogActionColors` 改为指向 `com.itos.coui.button` 中同名类型的 `typealias`，源码调用保持兼容，升级后重新编译宿主模块即可。
+- `17.0.0` 通过 Maven Central 与 JitPack 同步发布，坐标分别为 `io.github.itoseo:coui:17.0.0` 与 `com.github.itoseo.coui-kit:coui:17.0.0`；使用 `coui-material3` 或 `coui-icons` 时请同步升级至同渠道 `17.0.0`。
+
+## [0.0.1-alpha25] - 2026-12-02
+
+### 新增与改进
+
+- 优化组件性能：复用浮动表面与投影着色器，并按项稳定复用 `ChipTabRow` 渲染器，降低搜索框、底栏与 `ChipTab` 等组件的创建与重组开销。[浮动表面](docs/effects/floating-surfaces.md)
+- 修复关闭 `SearchBar` 后立即向下滑动出现顶栏无法折叠与模糊丢失的问题（#43），同时使顶栏渐进模糊随退场连续过渡，并同步更新组件文档与 `coui-kit` 外部接入 Skill。[折叠顶栏](docs/components/collapsing-app-bar.md)、[常驻搜索](docs/components/search-bar.md)
+
+### 升级说明
+
+- 无破坏性变更，直接升级版本号即可生效。
+- Alpha25 仅通过 JitPack 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:0.0.1-alpha25`。`coui-material3` 和 `coui-icons` 请同步升级到同一版本。[JitPack 接入](docs/guide/getting-started.md#jitpack)
+
+## [0.0.1-alpha24] - 2026-12-01
+
+### 新增与改进
+
+- 为 `Menu` 新增 `showSelectionCheckmark` 参数重载（默认 `false` 保持主色高亮）：设为 `true` 时，选中项改用普通内容色与行尾勾且背景与相邻行一致（同时作用于主菜单与子菜单），带子菜单的父项保留展开图标，禁用的选中项不绘制勾仅保留行尾空间，左侧复选框仍由 `checked` 独立控制；同步更新组件文档与 `coui-kit` 外部接入 Skill（补充非单项 `Group` 首尾 `2.dp` 留白与按压遮罩覆盖规范）。[菜单](docs/components/menu.md)
+- 修复 `CouiScrollPhysics` 在长时间挂起恢复后可能产生 `NaN` 的滚动物理计算问题：合并双曲函数与衰减指数并修正越过目标点时的终止判定顺序。[边界回弹](docs/effects/overscroll.md)
+
+### 升级说明
+
+- `Menu` 原有调用签名保持不变，按需传入 `showSelectionCheckmark = true` 即可切换为行尾勾选中样式。
+- Alpha24 通过 Maven Central 与 JitPack 同步发布，坐标分别为 `io.github.itoseo:coui:0.0.1-alpha24` 与 `com.github.itoseo.coui-kit:coui:0.0.1-alpha24`；使用 `coui-material3` 或 `coui-icons` 时请同步升级至同渠道 `0.0.1-alpha24`。
+
+## [0.0.1-alpha23] - 2026-11-29
+
+### 新增与改进
+
+- 新增流体云锥光进度条 `ConicGlowProgressBar`（Android 13 / API 33+），支持只读展示、禁用态区分、点击弹簧跳转、慢拖松手与快甩惯性提交，以及随轨道同步横移的可选时间文案（`elapsedText`、`durationText`）；同步公开 `CouiConicProgressDefaults` 外观预设与独立绘制器 `CouiConicProgressRenderer`（支持提前捕获 `RuntimeShader` 初始化失败），并更新对应文档与 `coui-kit` 外部接入 Skill。[锥光进度条](docs/components/conic-glow-progress-bar.md)
+- 修复 `CouiOverscrollEffect` 在 ColorOS 像素拼接长截图下的越界回弹干扰：识别长截图注入的专用触摸来源后停止旧回弹并清除显示位移，使长截图手势及松手惯性正常滚动至内容边界而不触发越界回弹，下一次常规输入自动恢复。[边界回弹](docs/effects/overscroll.md)
+
+### 升级说明
+
+- Alpha23 仅通过 JitPack 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:0.0.1-alpha23`。`coui-material3` 和 `coui-icons` 请同步升级到同一版本。[JitPack 接入](docs/guide/getting-started.md#jitpack)
 
 ## [未发布]
 

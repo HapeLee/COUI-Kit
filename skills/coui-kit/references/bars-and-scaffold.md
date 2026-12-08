@@ -14,7 +14,7 @@ Scaffold(topBar = { TopAppBar(title = title) }, containerColor = CouiPageDefault
 
 - 普通 `Column` 配 `couiVerticalScroll` 时，`.padding(padding)` 与 `.consumeWindowInsets(padding)` **放在滚动之后**，否则内容无法滚入栏位下方。
 - 勿在 COUI 顶栏/底栏外重复加 `statusBarsPadding()` / `navigationBarsPadding()`。
-- 含输入框页面将 `imePadding()` 放在滚动容器**外侧**缩小视口。
+- 含输入框的边到边页面在滚动容器或 `Scaffold` **外侧**用 `Modifier.background(bg).windowInsetsPadding(rememberCouiImeInsets())` 缩小视口（自动临时切换 `adjustResize` 并防 `Menu` / 弹窗夺焦跳动；勿在未配 `adjustResize` 的 Activity 上裸加 `imePadding()`，否则会与系统 `ADJUST_PAN` 双重上移并在键盘上方露出空白带）。
 
 ## TopAppBar 与 TopAppBarSurface
 
@@ -38,7 +38,7 @@ androidx.compose.material3.Scaffold(topBar = { TopAppBar(title = title, backdrop
 
 ```kotlin
 val list = rememberLazyListState()
-val behavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior { list.canScrollForward || list.canScrollBackward }
+val behavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(list)
 val density = LocalDensity.current // backdrop / background 接线同上
 androidx.compose.material3.Scaffold(Modifier.nestedScroll(behavior.nestedScrollConnection),
     topBar = { LargeTopAppBar(title = title, scrollBehavior = behavior, backdrop = backdrop) }) { insets ->
@@ -61,11 +61,12 @@ CollapsingTopAppBar(state = behavior.state, searchState = search, backdrop = bac
 ### 避坑
 
 - **收起后顶部留白**：须用 `behavior.state.contentPadding(insets, density)`；`.consumeWindowInsets(insets)` 仍传原始 `insets`。
+- **直接筛选原列表时绑定 `ScrollableState`**：搭配 `CollapsingTopAppBar` + `SearchBar` 且搜索期间允许滚动原正文时，须传底层正文 `ScrollableState` 给 `exitUntilCollapsedScrollBehavior(scroll)` / `rememberCouiCollapsingAppBarState(scroll)`，避免滚离顶部后取消搜索误展开大标题并丢失顶栏模糊。
 - `LargeTopAppBar` 的 `title` 槽须继承槽位样式；COUI `Scaffold` 可省略手动 `backdrop`。
 
 ## TopAppBarButton
 
-**API 34+**。读取 `LocalCouiToolbarBackdrop`，**必须在 `TopAppBar` / `LargeTopAppBar` / `TopAppBarSurface` 内部调用**，外部调用直接 `checkNotNull` 崩溃。弹菜单见[按钮菜单](overlays.md#按钮菜单)。
+**API 34+**。顶栏内直接调用。顶栏外传 `backdrop`，或从 `ProvideCouiBackdrop` / COUI `Scaffold` 栏位获取背景源。背景源须排除按钮自身，缺少背景源时抛出异常。独立按钮可用普通 `Row` 排列。`TopAppBarButtonGroup` 依赖顶栏过渡浮层。弹菜单见[按钮菜单](overlays.md#按钮菜单)。
 
 ## NavigationBar
 
@@ -116,7 +117,7 @@ Fab(onClick = onAdd, material = CouiFabDefaults.material(c, dark),
 
 - `TopAppBarSearch`（**API 34+**）：放 `TopAppBar` `title` 槽 + `actions` 槽放 `TopAppBarSearchButton`，共用 `rememberCouiTopAppBarSearchState(expanded)`；`BackHandler(expanded)` 与取消按钮共用关闭逻辑（清查询、收键盘）。低版本改用 `SearchBar` 或宿主入口。
 - **顶栏操作间距**由宿主设置，`TopAppBarButtonGroup` 将按钮向末端排列。需要等距时，以按钮的可见表面为准。搜索按钮占宽 `48.dp`，圆形表面宽 `40.dp`。用 `TopAppBarSearchAction(visibleWhileSearching = true)` 保留分类按钮时，可用 `Modifier.padding(start = if (expanded) 0.dp else 4.dp)` 补齐收起态中搜索与分类的间距，展开搜索时收回这段留白。`4.dp` 为宿主示例值。
-- `SearchBar`（API 31–33 填色，API 34+ 浮动材质）：结果层盖原列表时保留底层滚动并停用底层交互与无障碍焦点。
+- `SearchBar`（API 31–33 填色，API 34+ 浮动材质）：独立结果层覆盖原列表时保留底层节点以维持滚动位置；`search.active` 期间同步禁用底层滚动、点击、焦点并 `clearAndSetSemantics {}`；上层结果层按 `search.active` 保留退场绘制、按 `search.expanded` 控制交互与自身滚动。
 - **避坑**：两者内置搜索图标，勿再放放大镜。
 
 ## MessageInputBar

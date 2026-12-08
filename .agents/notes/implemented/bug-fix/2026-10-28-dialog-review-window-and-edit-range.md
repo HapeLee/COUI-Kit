@@ -10,11 +10,11 @@ PR #6 的审查指出：仅改变 DialogProperties 时 Compose Dialog.updatePara
 
 输入预设只通过内部 LocalCouiDialogSoftInputMode 声明策略，[CouiDialogWindow](../../../../coui/src/main/java/com/itos/coui/dialog/CouiDialogWindow.kt)持有实际 Window。子组合首次发布窗口时应用初始配置；owner 在组合阶段读取窗口引用，并在 Dialog 调用之后的 SideEffect 统一设置窗口属性，确保晚于 Compose updateParameters。输入内容不重组、窗口标题改变或 autoFocus 改变，均由同一窗口 owner 恢复所需模式；普通警告没有输入策略时保留 Compose 默认行为。没有增加公开窗口回调或另一套 Dialog 后端。
 
-[InputDialog](../../../../coui/src/main/java/com/itos/coui/dialog/InputDialog.kt)保留原 TextFieldValue 重载，新增宿主持有 TextFieldState 与 InputTransformation 的同名重载。它们共享真实的窗口、正文、输入行、占位提示、计数、清除和焦点实现，仅 BasicTextField 的值契约不同，不新增第二个输入框组件。新方式由 Foundation 编辑事务提供实际替换范围，不以字符串差异恢复已经丢失的编辑命令。
+[InputDialog](../../../../coui/src/main/java/com/itos/coui/dialog/InputDialog.kt)使用宿主持有的 TextFieldState。宿主通过 InputTransformation 读取 Foundation 编辑事务中的实际替换范围，按该范围执行过滤。
 
-[重命名示例](../../../../demo/src/main/java/com/itos/coui/demo/DemoDialogInputSample.kt)使用新重载。转换先快照 ChangeList 的不重叠插入区间，计算未替换文本的字节配额，再按文本顺序分配插入配额，最后逆序替换，避免后续区间偏移。禁用字符令对应插入片段为空，保留实际删除的选区；长度按原 UTF-16 单元 1/2/3 计算，不切断代理对。原厂节流提示、初始保存禁用、取消草稿、计数与本地保存保留。程序性清除不经过转换，宿主通过 snapshotFlow 观察编辑结果。
+[重命名示例](../../../../demo/src/main/java/com/itos/coui/demo/DemoDialogInputSample.kt)使用 InputTransformation。转换先快照 ChangeList 的不重叠插入区间，计算未替换文本的字节配额，再按文本顺序分配插入配额，最后逆序替换，避免后续区间偏移。禁用字符令对应插入片段为空，保留实际删除的选区；长度按原 UTF-16 单元 1/2/3 计算，不切断代理对。原厂节流提示、初始保存禁用、取消草稿、计数与本地保存保留。程序性清除不经过转换，宿主通过 snapshotFlow 观察编辑结果。
 
-[DialogButton](../../../../coui/src/main/java/com/itos/coui/dialog/CouiDialogButton.kt)直接读取 CouiDialogDefaults 的按钮高度和横向留白，删除重复 minHeight / horizontalPadding 常量。测量与绘制共享同一个参数来源，不增加通用尺寸抽象。
+[Button](../../../../coui/src/main/java/com/itos/coui/button/Button.kt)与 `CouiDialogDefaults` 共享 `CouiButtonDefaults` 的按钮高度和横向留白。测量与绘制共享同一个参数来源。
 
 ## 依据与路径
 
@@ -28,17 +28,17 @@ PR #6 的审查指出：仅改变 DialogProperties 时 Compose Dialog.updatePara
 
 - [输入预设](../feature/2026-10-27-coui-input-dialog-preset.md)：部分取代并互链，旧窗口写入位置及字符串范围推断被修正，预设复用和业务 owner 决定保留。
 - [普通弹窗](../feature/2026-10-24-coui-alert-dialog.md)：部分重叠，窗口后端保持唯一；按钮尺寸直接复用现有 Defaults，不变更材质、形状或取消链。
-- [公开 API 边界](../architecture/2026-10-23-public-api-boundary.md)：沿用，新增重载对应真实编辑事务需求，旧调用不迁移；没有新增公开输入布局、窗口或诊断对象。
+- [公开 API 边界](../architecture/2026-10-23-public-api-boundary.md)：按真实编辑事务需求公开 TextFieldState 入口，窗口内部状态仍由库持有。
 
 没有同范围 proposed/rejected 待清理；上游刚合入的文档精简保持，以 PR 最新 e3e2085 为修复比较基线。
 
 ## Alternatives considered
 
-仅把窗口 SideEffect 移入另一个内容函数仍然受子组合跳过和更新顺序影响，因此由外层窗口 owner 在 Compose 更新后执行。按旧 selection 加前后缀限制能修部分粘贴，却不能恢复所有 IME/无障碍编辑命令；新增同名状态重载承载真实事务，保留原值回调用法。直接替换旧公开 API 更省声明，但会破坏现有调用。复制两套输入行方便接不同编辑器，却使焦点、材质和间距分叉，因此只抽取实际共用的内部布局。
+仅把窗口 SideEffect 移入另一个内容函数仍受子组合跳过和更新顺序影响，因此由外层窗口 owner 在 Compose 更新后执行。按旧 selection 加前后缀限制能处理部分粘贴，完整范围仍需由 Foundation 编辑事务提供。两种值模型共用布局可以集中维护焦点、材质和间距，弹窗通过状态入口取得真实编辑范围。
 
 ## Consequences
 
-键盘策略不再依赖内容是否重组，Demo 的整段拒绝与超限过滤拥有真实范围，按钮尺寸只维护一处。代价是同一预设维护两种公开编辑状态契约，宿主需明确程序性 state.edit 不经输入转换。新使用说明见[弹窗](../../../../docs/components/dialog.md#输入型弹窗)及 [Demo](../../../../docs/guide/demo.md)；静态调用顺序与构建不能代替真实窗口、粘贴和 IME 验收。
+由窗口 owner 应用键盘策略，Demo 的整段拒绝与超限过滤获得真实范围，按钮尺寸只维护一处。宿主通过 TextFieldState 设置程序性编辑，输入转换只处理实际用户编辑。参见[弹窗](../../../../docs/components/dialog.md#输入型弹窗)及 [Demo](../../../../docs/guide/demo.md)。真实窗口、粘贴和 IME 需要设备验收。
 
 ## Verification
 

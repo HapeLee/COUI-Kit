@@ -88,7 +88,7 @@ Material 3 的分工详见 [Android 官方 Insets 说明](https://developer.andr
 
 ### 3. 键盘避让（`IME`）
 
-- **页面内含输入框**：在滚动容器**外侧**添加 `imePadding()`，确保键盘弹出时实际视口缩小、Foundation 能自动将焦点滚入可见区（仅在列表尾部加空白无法缩小视口）；若父级已消费 IME 则沿用父级，详见 [Insets 消费规则](https://developer.android.com/develop/ui/compose/system/insets-ui)。
+- **页面内含输入框**：在滚动容器或 `Scaffold` **外侧**使用 `Modifier.background(background).windowInsetsPadding(rememberCouiImeInsets())`，确保键盘弹出时实际视口缩小、Foundation 能自动将焦点滚入可见区；同时自动临时启用 `adjustResize`（避免默认 `ADJUST_UNSPECIFIED` 回退为 `ADJUST_PAN` 后与 `imePadding()` 双重避让，在键盘上方露出空白带）并在 `Menu` / 弹窗夺焦时稳住已有占位（仅在列表尾部加空白无法缩小视口）；若父级已消费 IME 则沿用父级，详见 [Insets 消费规则](https://developer.android.com/develop/ui/compose/system/insets-ui)。
 - **页面会弹出输入弹窗**：按[宿主窗口焦点启用键盘避让](../components/dialog.md#宿主页的键盘避让)配置，避免背景页面在弹窗打开时提前空出键盘区域。
 
 ## 正文源与窗口源

@@ -29,6 +29,8 @@ import com.itos.coui.text.couiTextStyle
 import com.itos.coui.text.couiTypeface
 import kotlin.math.roundToInt
 
+private val NoRetainScrollShadow: () -> Boolean = { false }
+
 /**
  * 大标题与可选常驻搜索槽；省略搜索槽时，标题缩小后固定在顶栏，不淡出。
  * state 的连接须挂在实际内容滚动容器的祖先。
@@ -80,19 +82,21 @@ fun CollapsingTopAppBar(
     val collapsedScale = if (hasSearchBar) .7f else
         CouiCollapsingAppBarDefaults.collapsedTitleSize / CouiCollapsingAppBarDefaults.expandedTitleSize
     val p = if (hasSearchBar) searchState.pageProgress.coerceIn(0f, 1f) else 0f
+    val retainScrollShadow: () -> Boolean = remember(state) { { state.keepCollapsedOnSearchExit } }
     SideEffect {
         state.updateRange(density, hasSearchBar, CouiCollapsingAppBarDefaults.titleOnlyHeight,
             CouiCollapsingAppBarDefaults.collapsedTitleHeight)
         state.updateSearch(hasSearchBar && searchState.expanded, searchActive)
+        searchState.retainScrollShadow = if (hasSearchBar) retainScrollShadow else NoRetainScrollShadow
     }
     TopAppBarSurface(modifier.fillMaxWidth(), backdrop,
         referenceBlurRadius = with(density) { CouiTopAppBarDefaults.systemBlurRadiusPx.toDp() },
         bottomExtension = if (hasSearchBar) CouiCollapsingAppBarDefaults.searchBlurExtension
             else CouiCollapsingAppBarDefaults.titleOnlyBlurExtension,
         gradientSpeed = CouiTopAppBarDefaults.systemGradientSpeed, gradientColor = backgroundColor, dark = dark,
-        // 正文直接跟随已接受的滚动，标题保留弹簧跟随；模糊不能等标题追上后才补亮。
-        backgroundAlpha = if (!hasSearchBar || searchActive) 1f else
-            (state.contentOffsetPx / (30 * density.density)).coerceIn(0f, 1f),
+        // 正文直接跟随已接受的滚动，标题保留弹簧跟随；搜索退场时与页面进度取大以连续淡出，避免解锁瞬间跳变。
+        backgroundAlpha = if (!hasSearchBar) 1f else
+            maxOf((state.contentOffsetPx / (30 * density.density)).coerceIn(0f, 1f), p),
         topExtension = { with(density) { offset.toDp() } }, useCouiBlur = useCouiBlur) {
         Layout(modifier = Modifier.statusBarsPadding(), content = {
             BasicText(title, Modifier.semantics { heading() }.graphicsLayer {

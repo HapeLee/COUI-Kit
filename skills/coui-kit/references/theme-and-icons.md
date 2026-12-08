@@ -15,7 +15,7 @@ MaterialTheme(colorScheme = colors, typography = typography) {
 
 ### 角色映射与默认染色
 
-- 默认映射（启用 HCT）：`primary` 经 HCT 增强彩度并保留原色调 → `accent`（菜单选中态、光标等）；按浅/深模式固定色调 → `controlAccent`（弹窗主操作、默认 `Fab` / 底栏有色附件、开关、滑条、单/复选框填色）；`background` / `surfaceBright` → 页面底色 / 分组卡片底色。
+- 默认映射（启用 HCT）：`primary` 经 HCT 增强彩度并保留原色调 → `accent`（菜单默认选中高亮、光标等）；按浅/深模式固定色调 → `controlAccent`（弹窗主操作、默认 `Fab` / 底栏有色附件、开关、滑条、单/复选框填色）；`background` / `surfaceBright` → 页面底色 / 分组卡片底色。
 - M3 下 `Menu`、`NavigationBar`（胶囊与默认透明附件）、`SearchBar`（API 34+）与材质 `BottomSheet` 默认用宿主 `surface` 做保亮度染色；传 `themeTint = Color.Transparent`（菜单用 `CouiMenuDefaults.style().copy(themeTint = Color.Transparent)`）关闭。`NavigationBar` 顶层 `themeTint` 仅控制中间胶囊，透明附件染色由 `style.material.themeTint`（`transparentActionStyle(material = ...)`）控制；`Fab` 与有色附件 `coloredActionStyle()` 不叠加页面 `themeTint`。
 
 ## 配色排查
@@ -26,7 +26,7 @@ MaterialTheme(colorScheme = colors, typography = typography) {
 | --- | --- |
 | 动态色页卡片/强调色仍为原生色 | `CouiPageDefaults.colors(accent, dark)` 只读原生预设。改用 `CouiPageDefaults.themeColors()`。 |
 | 某组件突变为原生配色 | 显式传入的 `dark` 与外层 `CouiTheme.isDark` 不一致，回退原生预设并清空 `materialTint`。去掉或对齐 `dark`。 |
-| 按钮背景对，子 M3 文字/图标色错 | `TopAppBarButton`/`Fab`/`ChipTab`/搜索槽已桥接 M3 内容 Local。去掉子 `Text.color`、子 `Icon.tint` 及内层主题。 |
+| 按钮背景对，子 M3 文字/图标色错 | `Button`/`TopAppBarButton`/`Fab`/`ChipTab`/搜索槽已桥接 M3 内容 Local。去掉子 `Text.color`、子 `Icon.tint` 及内层主题。 |
 | 流光轮廓开关无效 | 根部提供 `LocalCouiContourGlowEnabled provides enabled`；自建 `Style`/阴影时传入同一值。 |
 
 ## 文本、HCT 取色与图标

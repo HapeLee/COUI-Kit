@@ -35,8 +35,10 @@ internal val DemoComponentGroups = listOf(
     listOf(DemoCatalogEntry("switch", R.string.switch_title) { DemoIcons.Switch },
         DemoCatalogEntry("segment", R.string.segment_title) { DemoIcons.Switch },
         DemoCatalogEntry("sliders", R.string.slider_title) { DemoIcons.Tune },
+        DemoCatalogEntry("glow_progress", R.string.glow_progress_title) { DemoIcons.Tune },
         DemoCatalogEntry("message_input", R.string.message_input_title) { CouiIcons.Outlined.Keyboard },
         DemoCatalogEntry("checkbox", R.string.checkbox_title) { DemoIcons.Checkbox },
+        DemoCatalogEntry("button", R.string.catalog_button) { CouiIcons.Filled.AddCircle },
         DemoCatalogEntry("textfield", R.string.catalog_text_field) { CouiIcons.Filled.BookOpen }),
     listOf(DemoCatalogEntry("sheets", R.string.sheet_title) { DemoIcons.Dialogs },
         DemoCatalogEntry("dialogs", R.string.dialog_title) { DemoIcons.Dialogs },
@@ -106,6 +108,7 @@ internal fun catalogDescription(page: String): Int = when (page) {
     "chip" -> R.string.intro_chip
     "switch" -> R.string.intro_switch
     "sliders" -> R.string.intro_sliders
+    "glow_progress" -> R.string.intro_glow_progress
     "segment" -> R.string.intro_segment
     "message_input" -> R.string.intro_message_input
     "checkbox" -> R.string.intro_checkbox
@@ -115,8 +118,9 @@ internal fun catalogDescription(page: String): Int = when (page) {
     "search" -> R.string.intro_search
     "navigation" -> R.string.intro_navigation
     "fab" -> R.string.intro_fab
-    "floatingtoolbar" -> R.string.intro_floating_toolbar
+    "button" -> R.string.intro_button
     "textfield" -> R.string.intro_text_field
+    "floatingtoolbar" -> R.string.intro_floating_toolbar
     "wheel" -> R.string.intro_wheel
     "timepicker" -> R.string.intro_timepicker
     "countdownpicker" -> R.string.intro_countdownpicker

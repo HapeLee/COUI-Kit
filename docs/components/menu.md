@@ -22,10 +22,11 @@ Menu(
 
 ### 触点锚点与同 `Box` 定位
 
-`Menu` 支持两种常见的锚点定位方式：
+`Menu` 支持三种常见的锚点定位方式：
 
 - **方式一：按触点弹出（`rememberCouiMenuAnchor()`）**：适合列表项、设置行或大面积按钮。默认将菜单的横向中线对准手指按下的位置，靠近窗口边缘时向内移。下方放不下时优先移到触点上方。
-- **方式二：相对按钮固定弹出**：适合[顶栏按钮](#顶栏按钮菜单)，菜单位置以按钮的布局范围为基准。
+- **方式二：相对触发控件居中对齐（`rememberCouiMenuAnchor(horizontalMargin)`）**：适合前置选择器等控件锚点（无需 `couiMenuAnchor` 修饰符），横向以触发容器居中并避开 `horizontalMargin` 与刘海安全区，纵向留出默认 `8.dp` 间距并叠加 `offset`，空间不足时自动上翻。
+- **方式三：相对按钮左/右缘固定弹出**：适合[顶栏按钮](#顶栏按钮菜单)，省略 `anchor` 按按钮布局边缘定位。
 
 下面展示带触点锚点的菜单按钮，选择菜单项后回调 `onSelect` 并收起菜单：
 
@@ -104,11 +105,13 @@ Box {
 | `value` | 必填 | 提交给业务层的数据值。 |
 | `text` | 必填 | 菜单项显示文本。 |
 | `icon` / `iconTint` | `null` | 左侧图标与可选图标染色；`iconTint = null` 时跟随当前项文字色。 |
-| `selected` | `false` | 单选高亮样式（高亮底色与 `primary` 文字色），**与 `checked` 互不冲突、相互独立**。 |
-| `checked` | `null` | 独立开关勾选态。非 `null` 时在左侧显示 `Checkbox`；`null` 表示普通菜单项。 |
+| `selected` | `false` | 标记当前选中项。默认使用高亮底色与 `primary` 文字色。 |
+| `checked` | `null` | 独立开关勾选态，与 `selected` 相互独立。非 `null` 时在左侧显示 `Checkbox`；`null` 表示普通菜单项。 |
 | `enabled` | `true` | 是否响应点击或滑动选择提交。 |
 | `dividerBefore` | `false` | 是否在该项上方插入一条分组分隔线。 |
 | `children` | `emptyList()` | 一级子菜单项列表。非空时点击父项只负责展开/切换子菜单，**不会触发 `onItemClick`**。 |
+
+要在当前选项右侧显示勾，给 `Menu` 传 `showSelectionCheckmark = true`。选中项的文字、默认图标和行尾勾均使用普通内容色（`onSurface`），背景与相邻行一致；禁用的选中项不绘制勾，仅保留行尾空间。该设置同时作用于主菜单和子菜单，带子菜单的父项保留展开图标，左侧复选框仍由 `checked` 独立控制。
 
 下面的示例组合了单选高亮、独立勾选、分组线与一级子菜单：
 

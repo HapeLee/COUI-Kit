@@ -45,6 +45,7 @@ internal fun DemoSecondaryPage(page: String, dark: Boolean, preferences: DemoPre
             when (page) {
                 "sheets" -> SheetSamples(dark)
                 "sliders", "switch", "checkbox", "dialogs", "menu" -> ComponentDetail(page, dark, toggleTheme)
+                "glow_progress" -> ConicGlowProgressSample()
                 "chip" -> ChipTabSample(dark)
                 "segment" -> SegmentedControlSample(dark)
                 "effect_backdrop" -> BlurTutorial(dark)
@@ -61,6 +62,8 @@ internal fun DemoSecondaryPage(page: String, dark: Boolean, preferences: DemoPre
                 "appbar", "search", "navigation" -> ChromeDetail(page, dark)
                 "fab" -> FabSample(preset = fabPreset, onPresetChange = { fabPreset = it },
                     rounded = roundedFab, onRoundedChange = { roundedFab = it })
+                "button" -> ButtonSample(dark)
+                "textfield" -> TextFieldSample(dark)
                 "floatingtoolbar" -> FloatingToolbarSample(dark)
                 "textfield" -> TextFieldSample(dark)
                 "about" -> {

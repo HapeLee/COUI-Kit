@@ -48,6 +48,7 @@ internal fun <T> DemoPopupPreference(
     menuModifier: Modifier = Modifier,
     headerText: String? = null,
     headerTextAlign: TextAlign = TextAlign.Center,
+    showSelectionCheckmark: Boolean = false,
     closeOnItemClick: (CouiMenuItem<T>) -> Boolean = { true },
 ) {
     val dark = CouiTheme.isDark
@@ -74,7 +75,8 @@ internal fun <T> DemoPopupPreference(
             onItemClick = { item ->
                 onItemClick(item)
                 if (closeOnItemClick(item)) onExpandedChange(false)
-            }, style = menuStyle, anchor = anchor, headerText = headerText, headerTextAlign = headerTextAlign)
+            }, style = menuStyle, anchor = anchor, headerText = headerText, headerTextAlign = headerTextAlign,
+            showSelectionCheckmark = showSelectionCheckmark)
     }
 }
 

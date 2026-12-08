@@ -38,6 +38,7 @@ import com.itos.coui.menu.rememberCouiWindowBackdrop
 @Composable
 internal fun MenuSamples(dark: Boolean) {
     var blurEnabled by rememberSaveable { mutableStateOf(true) }
+    var showSelectionCheckmark by rememberSaveable { mutableStateOf(false) }
     val windowBackdrop = rememberCouiWindowBackdrop()
     val style = demoMenuStyle(dark)
     val modes = listOf(stringResource(R.string.menu_first), stringResource(R.string.menu_second))
@@ -49,29 +50,37 @@ internal fun MenuSamples(dark: Boolean) {
             checked = blurEnabled,
             onCheckedChange = { blurEnabled = it },
         )
+        Divider()
+        DemoSwitchPreference(
+            title = stringResource(R.string.menu_selection_checkmark),
+            checked = showSelectionCheckmark,
+            onCheckedChange = { showSelectionCheckmark = it },
+        )
     }
     ProvideCouiMenuBackdrop(backdrop = if (blurEnabled) windowBackdrop else null) {
         Group(title = stringResource(R.string.menu_anchors)) {
-            ButtonMenuSample(modes)
+            ButtonMenuSample(modes, showSelectionCheckmark)
             Divider()
-            PopupRowSample(style)
+            PopupRowSample(style, showSelectionCheckmark)
         }
         Group(title = stringResource(R.string.menu_actions)) {
             CheckableMenuSample(style)
             Divider()
-            SubMenuSample(modes, style)
+            SubMenuSample(modes, style, showSelectionCheckmark)
         }
         Group(title = stringResource(R.string.menu_titled)) {
             val header = stringResource(R.string.menu_header)
             ChoiceMenuSample(title = stringResource(R.string.menu_header_center),
-                options = modes, style = style, header = header)
+                options = modes, style = style, showSelectionCheckmark = showSelectionCheckmark, header = header)
             Divider()
             ChoiceMenuSample(title = stringResource(R.string.menu_header_start),
-                options = modes, style = style, header = header, headerAlign = TextAlign.Start)
+                options = modes, style = style, showSelectionCheckmark = showSelectionCheckmark,
+                header = header, headerAlign = TextAlign.Start)
         }
         Group {
             ChoiceMenuSample(menuModifier = Modifier.heightIn(max = 240.dp),
                 title = stringResource(R.string.menu_scrollable), style = style,
+                showSelectionCheckmark = showSelectionCheckmark,
                 options = (1..16).map { stringResource(R.string.menu_item_number, it) })
         }
         Group {
@@ -84,6 +93,7 @@ internal fun MenuSamples(dark: Boolean) {
                 }
                 Box(Modifier.padding(vertical = 32.dp)) {
                     ChoiceMenuSample(title = stringResource(R.string.menu_custom_style),
+                        showSelectionCheckmark = showSelectionCheckmark,
                         options = modes, style = style.copy(
                             shape = RoundedCornerShape(16.dp),
                             radius = 16.dp,
@@ -97,7 +107,7 @@ internal fun MenuSamples(dark: Boolean) {
 }
 
 @Composable
-private fun ButtonMenuSample(options: List<String>) {
+private fun ButtonMenuSample(options: List<String>, showSelectionCheckmark: Boolean) {
     var expanded by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -114,13 +124,14 @@ private fun ButtonMenuSample(options: List<String>) {
                     expanded = false
                 },
                 offset = DpOffset(0.dp, 4.dp),
+                showSelectionCheckmark = showSelectionCheckmark,
             )
         }
     }
 }
 
 @Composable
-private fun PopupRowSample(style: CouiMenuStyle) {
+private fun PopupRowSample(style: CouiMenuStyle, showSelectionCheckmark: Boolean) {
     var expanded by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val options = listOf(stringResource(R.string.menu_row_option_one), stringResource(R.string.menu_row_option_two))
@@ -135,6 +146,7 @@ private fun PopupRowSample(style: CouiMenuStyle) {
         },
         onItemClick = { selected = it.value },
         menuStyle = style,
+        showSelectionCheckmark = showSelectionCheckmark,
         summary = stringResource(R.string.menu_touch_anchor),
     )
 }
@@ -165,10 +177,11 @@ private fun CheckableMenuSample(style: CouiMenuStyle) {
 }
 
 @Composable
-private fun SubMenuSample(options: List<String>, style: CouiMenuStyle) {
+private fun SubMenuSample(options: List<String>, style: CouiMenuStyle, showSelectionCheckmark: Boolean) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     MenuSampleRow(
         title = stringResource(R.string.menu_submenu),
+        showSelectionCheckmark = showSelectionCheckmark,
         value = options[selected],
         items = listOf(
             CouiMenuItem(0, options[0], icon = CouiIcons.Filled.SettingDetail, selected = selected == 0),
@@ -188,12 +201,14 @@ private fun ChoiceMenuSample(
     title: String,
     options: List<String>,
     style: CouiMenuStyle,
+    showSelectionCheckmark: Boolean,
     header: String? = null,
     headerAlign: TextAlign = TextAlign.Center,
 ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     MenuSampleRow(
         menuModifier = menuModifier,
+        showSelectionCheckmark = showSelectionCheckmark,
         title = title,
         value = options[selected],
         items = options.mapIndexed { index, label -> CouiMenuItem(index, label, selected = selected == index) },
@@ -210,6 +225,7 @@ private fun <T> MenuSampleRow(
     title: String,
     items: List<CouiMenuItem<T>>,
     style: CouiMenuStyle,
+    showSelectionCheckmark: Boolean = false,
     value: String? = null,
     header: String? = null,
     headerAlign: TextAlign = TextAlign.Center,
@@ -227,6 +243,7 @@ private fun <T> MenuSampleRow(
         menuModifier = menuModifier,
         headerText = header,
         headerTextAlign = headerAlign,
+        showSelectionCheckmark = showSelectionCheckmark,
         closeOnItemClick = { it.checked == null },
     )
 }

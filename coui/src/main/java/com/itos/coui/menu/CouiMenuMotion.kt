@@ -138,7 +138,9 @@ internal class CouiMenuMotionPositionProvider(
         val touchPosition = anchorPosition()
         val frame = contentBounds?.invoke()
         val candidate = if (editorButton) {
-            delegate.calculateEditorButtonPosition(anchorBounds, frame ?: IntRect(IntOffset.Zero, windowSize), contentSize)
+            delegate.calculateEditorButtonPosition(
+                anchorBounds, frame ?: IntRect(IntOffset.Zero, windowSize), contentSize, layoutDirection,
+            )
         } else if (touchPosition != null) {
             val touch = touchPosition.round()
             val visibleBounds = frame ?: visibleWindowBounds() ?: IntRect(IntOffset.Zero, windowSize)
