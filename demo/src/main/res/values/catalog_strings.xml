@@ -74,7 +74,7 @@
     <string name="settings_about">About this example</string>
     <string name="about_hero_brand" translatable="false">ColorOS</string>
     <string name="settings_coui_version">COUI version</string>
-    <string name="style_reference_version" translatable="false">17.0.1</string>
+    <string name="style_reference_version" translatable="false">17.0.3</string>
     <string name="settings_local">Local example</string>
     <string name="settings_demo_only">Choices apply only to this demo and do not change system settings.</string>
     <string name="settings_switch_drag">Tap or drag the switch</string>
