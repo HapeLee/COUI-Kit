@@ -36,10 +36,11 @@
 | 普通弹窗 | 按库最低系统（API 26+）运行；窗口背景模糊归零只在 API 31+ 设置，材质弹窗另需 API 33。 |
 | [Sheet 面板 `BottomSheet`](../components/bottom-sheet.md) | 基础面板与顶部按钮支持 **API 26+**（按钮在 API 34 以下使用普通按钮样式）；面板材质需要 **API 33+** 和宿主窗口背景源，顶部按钮的浮动材质需要 **API 34+**。 |
 | 跟手光（`Spotlight`） | API 33 以下不提供 Shader 光效回调。 |
-| [锥光进度条](../components/conic-glow-progress-bar.md) | 使用 `RuntimeShader`，需要 **API 33+**（可通过 `CouiConicProgressRenderer` 捕获初始化失败）。 |
+| [进度条](../components/progress-bar.md) | **API 33+**。默认细轨无需编译锥光着色器。启用锥光时，可预先构造 `CouiConicProgressRenderer()` 捕获初始化失败。 |
 | [按钮 `Button`](../components/button.md) | 普通填色支持 **API 31+**（API 33+ 叠加轮廓光与跟手光）；传入 `backdrop` 启用自身背景模糊材质需要 **API 34+**。 |
 | [顶栏按钮 `TopAppBarButton`](../components/top-app-bar.md#在顶栏外使用按钮) | 顶栏内外均需要 **API 34+**，宿主须处理 `renderer` 创建失败。独立使用时须提供可采样的背景源。 |
-| 浮动 `NavigationBar`、`Fab`、`FloatingToolbar`、顶栏展开式搜索、`ChipTab`、`SegmentedControl`、普通 Mesh 阴影 | 需要 **API 34+**（标记 `@RequiresApi(34)`）；调用前须检查系统版本，并处理 `renderer` 创建失败。 |
+| [分段选择器 `SegmentedControl`](../components/segmented-control.md) | 普通填色支持 **API 31+**；传入 `backdrop` 启用自身背景模糊材质需要 **API 34+**，低版本抛出 `IllegalStateException`。 |
+| 浮动 `NavigationBar`、`Fab`、`FloatingToolbar`、顶栏展开式搜索、`ChipTab`、浮动表面与玻璃面板（`couiGlassPanel`）、普通 Mesh 阴影 | 需要 **API 34+**（标记 `@RequiresApi(34)`）；调用前须检查系统版本，并处理 `renderer` 创建失败。 |
 | [消息输入栏 `MessageInputBar`](../components/message-input-bar.md) | 需要 **API 34+** 和所属页面的不透明 SDR 正文背景源。输入栏补足底部导航栏占位，宿主页处理 IME 避让和其余安全区。 |
 | fast 胶囊 Shader 裁剪 | API 35+ 使用公开 `Canvas.clipShader`；API 34 保留 `RenderNode` / `RenderEffect` 承载。 |
 

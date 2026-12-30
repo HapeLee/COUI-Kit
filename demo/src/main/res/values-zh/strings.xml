@@ -61,6 +61,8 @@
     <string name="continuous_slider">连续滑动选择条</string>
     <string name="section_slider">显示点位的分段选择条</string>
     <string name="implicit_slider">隐藏点位的步进选择条</string>
+    <string name="range_slider">连续双端滑动条</string>
+    <string name="section_range_slider">分段双端滑动条（最小间距 15）</string>
     <string name="menu_scrollable">可滚动长菜单</string>
     <string name="menu_item_number">第 %1$d 项</string>
     <string name="left_accessory_toggle">显示左侧附件</string>
@@ -69,6 +71,13 @@
     <string name="search_enabled">启用搜索</string>
     <string name="backdrop_title">背景采样与模糊</string>
     <string name="material_title">材质混色</string>
+    <string name="floating_panel_title">浮动面板</string>
+    <string name="glass_mode_solid">纯色</string>
+    <string name="glass_mode_blur">模糊</string>
+    <string name="glass_mode_glass">玻璃</string>
+    <string name="floating_panel_preview">浮动面板预览</string>
+    <string name="glass_blur_coefficient">模糊系数</string>
+    <string name="glass_solid_opacity">透明度</string>
     <string name="blur_radius">模糊半径</string>
     <string name="blur_radius_value">模糊半径：%1$d dp</string>
     <string name="backdrop_position">移动背景</string>

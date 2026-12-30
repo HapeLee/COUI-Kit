@@ -1,7 +1,6 @@
 package com.itos.coui.demo
 
 import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,7 +23,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +65,7 @@ import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.InputDialog
 import com.itos.coui.effect.CouiFloatingRenderer
 import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
@@ -155,30 +153,17 @@ internal fun TextFieldSample(dark: Boolean) {
     )
 
     Column(Modifier.fillMaxWidth()) {
-        if (Build.VERSION.SDK_INT >= 34) {
-            TextFieldModeSegmentedBar(
-                dark = dark,
-                selectedTab = selectedTab,
-                onSelected = {
-                    if (selectedTab != it) {
-                        focus.clearFocus()
-                        selectedTab = it
-                    }
-                },
-                labels = tabLabels,
-            )
-        } else {
-            TextFieldModeFallbackGroup(
-                selectedTab = selectedTab,
-                onSelected = {
-                    if (selectedTab != it) {
-                        focus.clearFocus()
-                        selectedTab = it
-                    }
-                },
-                labels = tabLabels,
-            )
-        }
+        TextFieldModeSegmentedBar(
+            dark = dark,
+            selectedTab = selectedTab,
+            onSelected = {
+                if (selectedTab != it) {
+                    focus.clearFocus()
+                    selectedTab = it
+                }
+            },
+            labels = tabLabels,
+        )
         if (selectedTab == 0) {
             FilledTextFieldTab(dark = dark)
         } else {
@@ -187,7 +172,6 @@ internal fun TextFieldSample(dark: Boolean) {
     }
 }
 
-@RequiresApi(34)
 @Composable
 private fun TextFieldModeSegmentedBar(
     dark: Boolean,
@@ -195,11 +179,15 @@ private fun TextFieldModeSegmentedBar(
     onSelected: (Int) -> Unit,
     labels: List<String>,
 ) {
-    val pageColors = CouiPageDefaults.themeColors(dark)
-    val backdrop = rememberCouiBackdrop()
-    val renderer = remember { runCatching { CouiFloatingRenderer.standalone() }.getOrNull() }
+    val renderer = if (Build.VERSION.SDK_INT >= 34) {
+        remember { runCatching { CouiFloatingRenderer.standalone() }.getOrNull() }
+    } else null
+    val backdrop = if (renderer != null) rememberCouiBackdrop() else null
+    val pageColors = if (backdrop != null) CouiPageDefaults.themeColors(dark) else null
     Box(Modifier.fillMaxWidth().padding(top = CouiPageDefaults.groupSpacing)) {
-        Box(Modifier.matchParentSize().couiBackdrop(backdrop).background(pageColors.background))
+        if (backdrop != null && pageColors != null) {
+            Box(Modifier.matchParentSize().couiBackdrop(backdrop).background(pageColors.background))
+        }
         SegmentedControl(
             modifier = Modifier
                 .fillMaxWidth()
@@ -207,30 +195,10 @@ private fun TextFieldModeSegmentedBar(
             labels = labels,
             selectedIndex = selectedTab,
             onSelected = onSelected,
-            backdrop = if (renderer != null) backdrop else null,
+            backdrop = backdrop,
             dark = dark,
             renderer = renderer,
         )
-    }
-}
-
-@Composable
-private fun TextFieldModeFallbackGroup(
-    selectedTab: Int,
-    onSelected: (Int) -> Unit,
-    labels: List<String>,
-) {
-    Group {
-        Column(Modifier.selectableGroup()) {
-            labels.forEachIndexed { index, label ->
-                if (index > 0) Divider()
-                DemoSelectPreference(
-                    title = label,
-                    selected = selectedTab == index,
-                    onSelect = { onSelected(index) },
-                )
-            }
-        }
     }
 }
 
@@ -262,9 +230,9 @@ private fun FilledTextFieldTab(dark: Boolean) {
                 placeholder = stringResource(R.string.text_field_location),
                 trailing = {
                     Icon(
+                        modifier = Modifier.size(CouiPageDefaults.iconSize),
                         imageVector = CouiIcons.Filled.Location,
                         contentDescription = null,
-                        modifier = Modifier.size(CouiPageDefaults.iconSize),
                         tint = colors.text,
                     )
                 },
@@ -307,9 +275,9 @@ private fun FilledTextFieldTab(dark: Boolean) {
                 placeholder = stringResource(R.string.text_field_note_hint),
                 leading = {
                     Icon(
+                        modifier = Modifier.size(CouiPageDefaults.iconSize),
                         imageVector = CouiIcons.Filled.BookOpen,
                         contentDescription = null,
-                        modifier = Modifier.size(CouiPageDefaults.iconSize),
                         tint = colors.text,
                     )
                 },
@@ -501,9 +469,9 @@ private fun ContactNameCard(dark: Boolean, colors: CouiTextFieldColors) {
                 ),
                 leading = {
                     Icon(
+                        modifier = Modifier.size(CouiPageDefaults.iconSize),
                         imageVector = CouiIcons.Filled.UserCircle,
                         contentDescription = null,
-                        modifier = Modifier.size(CouiPageDefaults.iconSize),
                         tint = colors.text,
                     )
                 },
@@ -652,9 +620,9 @@ private fun ContactPhoneCard(dark: Boolean, colors: CouiTextFieldColors, deleteC
                         leading = {
                             if (index == 0) {
                                 Icon(
+                                    modifier = Modifier.size(CouiPageDefaults.iconSize),
                                     imageVector = CouiIcons.Filled.Call,
                                     contentDescription = null,
-                                    modifier = Modifier.size(CouiPageDefaults.iconSize),
                                     tint = colors.text,
                                 )
                             } else {
@@ -1082,9 +1050,9 @@ private fun UnderlinedTextFieldTab(dark: Boolean) {
                     placeholder = stringResource(R.string.text_field_underlined_clearable_hint),
                     leading = {
                         Icon(
+                            modifier = Modifier.size(CouiPageDefaults.iconSize),
                             imageVector = CouiIcons.Filled.UserCircle,
                             contentDescription = null,
-                            modifier = Modifier.size(CouiPageDefaults.iconSize),
                             tint = baseColors.text,
                         )
                     },
@@ -1177,11 +1145,11 @@ private fun PasswordVisibilityButton(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
+                modifier = Modifier.size(20.dp),
                 imageVector = if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                 contentDescription = stringResource(
                     if (visible) R.string.text_field_password_hide else R.string.text_field_password_show,
                 ),
-                modifier = Modifier.size(20.dp),
                 tint = tint,
             )
         }

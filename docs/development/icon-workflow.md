@@ -23,7 +23,7 @@
 2. 在 [CouiIcons.kt](../../coui-icons/src/main/java/com/itos/coui/icons/CouiIcons.kt) 的对应样式中提供 `CouiIcons.Filled.名称` 或 `CouiIcons.Outlined.名称` 入口，通过 `couiIconResource` 加载 XML。图标跟随 `CouiTheme.isDark` 选择日夜资源；供静态目录使用时，保存 `@Composable () -> ImageVector` 并在组合时读取。
 3. 按实际来源应用更新[图标来源](../../coui/ICON_SOURCES.md)中的图标分组。详细使用方法维护在[图标用法](../components/icons.md)，来源清单不记录路径细节或提取日志。
 
-`Image` 可显示矢量自带颜色；Material 3 `Icon` 要保留这些颜色，应传 `tint = Color.Unspecified`。显式 tint 可覆盖单色图标，但会覆盖整张多色图。需要可换色的局部时，在图标实现中单独处理该图层。
+用 [COUI `Icon`](../components/icons.md#基本显示) 验证矢量自带颜色时，传 `tint = Color.Unspecified`。对单色图标可用 `tint` 指定颜色。需要只调整多色图标中的一层时，在图标实现中处理该图层。
 
 ## 生成预览与核对
 
@@ -36,4 +36,4 @@ node Pages/generate.mjs
 
 脚本根据库中的 XML 图标和色板生成网页数据。打开预览、处理新增色板或特殊图标，以及发布网页的步骤见[网页数据生成指南](../../Pages/GENERATION.md)。遇到不支持的资源写法应检查报错，并按实际需要扩展生成器。
 
-核对新增名称和调用、日夜默认颜色、单色透明度、多色路径，以及不同状态或方向；有可换色图层时检查改色后其他图层是否保持不变。将网页预览与目标资源对照，但不要把网页 SVG 正常显示当作 Android Compose 或真机显示已验证。Android 构建和设备验证按项目授权执行，记录实际完成的检查及未验证部分。
+核对新增名称和调用、日夜默认颜色、单色透明度、多色路径，以及不同状态或方向；有可换色图层时检查改色后其他图层是否保持不变。将网页预览与目标资源对照，但不要把网页 SVG 正常显示当作 Android Compose 或真机显示已验证。按[验证指南](validation.md)记录实际检查和未验证部分。

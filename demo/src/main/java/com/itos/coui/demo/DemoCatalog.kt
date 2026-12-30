@@ -3,7 +3,6 @@ package com.itos.coui.demo
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.itos.coui.icon.Icon
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Group
@@ -35,7 +35,7 @@ internal val DemoComponentGroups = listOf(
     listOf(DemoCatalogEntry("switch", R.string.switch_title) { DemoIcons.Switch },
         DemoCatalogEntry("segment", R.string.segment_title) { DemoIcons.Switch },
         DemoCatalogEntry("sliders", R.string.slider_title) { DemoIcons.Tune },
-        DemoCatalogEntry("glow_progress", R.string.glow_progress_title) { DemoIcons.Tune },
+        DemoCatalogEntry("progress_bar", R.string.progress_bar_title) { DemoIcons.Tune },
         DemoCatalogEntry("message_input", R.string.message_input_title) { CouiIcons.Outlined.Keyboard },
         DemoCatalogEntry("checkbox", R.string.checkbox_title) { DemoIcons.Checkbox },
         DemoCatalogEntry("button", R.string.catalog_button) { CouiIcons.Filled.AddCircle },
@@ -46,6 +46,7 @@ internal val DemoComponentGroups = listOf(
     listOf(DemoCatalogEntry("appbar", R.string.catalog_appbar) { DemoIcons.Title },
         DemoCatalogEntry("search", R.string.catalog_search) { CouiIcons.Outlined.Search },
         DemoCatalogEntry("navigation", R.string.catalog_navigation) { CouiIcons.Filled.Lab },
+        DemoCatalogEntry("single_chip", R.string.chip_title) { CouiIcons.Filled.Grid },
         DemoCatalogEntry("chip", R.string.chip_tab_title) { CouiIcons.Filled.Grid },
         DemoCatalogEntry("fab", R.string.catalog_fab) { CouiIcons.Filled.Add },
         DemoCatalogEntry("floatingtoolbar", R.string.catalog_floating_toolbar) { CouiIcons.Filled.AI }),
@@ -57,7 +58,8 @@ internal val DemoEffectGroups = listOf(
     listOf(DemoCatalogEntry("effect_shadow", R.string.shadow_title) { CouiIcons.Filled.Rings },
         DemoCatalogEntry("effect_fusion", R.string.fusion_title) { CouiIcons.Filled.Add },
         DemoCatalogEntry("effect_backdrop", R.string.backdrop_title) { CouiIcons.Filled.Radar },
-        DemoCatalogEntry("effect_material", R.string.material_title) { DemoIcons.Switch }),
+        DemoCatalogEntry("effect_material", R.string.material_title) { DemoIcons.Switch },
+        DemoCatalogEntry("effect_floating_panel", R.string.floating_panel_title) { CouiIcons.Filled.Radar }),
 )
 
 @Composable
@@ -79,7 +81,7 @@ internal fun DemoCatalog(groups: List<List<DemoCatalogEntry>>, open: (String) ->
                     matches.forEachIndexed { index, (entry, route) -> key(entry.page) {
                         DemoPreference(Modifier.heightIn(min = CatalogRowMinHeight),
                             title = stringResource(entry.title), enabled = enabled, onClick = { open(route) }, icon = {
-                                Icon(entry.icon(), null, Modifier.size(CouiPageDefaults.iconSize),
+                                Icon(modifier = Modifier.size(CouiPageDefaults.iconSize), imageVector = entry.icon(), contentDescription = null,
                                     tint = if (entry.page == "menu") colorResource(CouiIconsR.color.coui_icon_tint_green)
                                     else Color.Unspecified)
                             })
@@ -105,10 +107,11 @@ private fun catalogSearchMatches(entry: DemoCatalogEntry, needle: String): Boole
 
 internal fun catalogDescription(page: String): Int = when (page) {
     "sheets" -> R.string.intro_sheets
+    "single_chip" -> R.string.intro_single_chip
     "chip" -> R.string.intro_chip
     "switch" -> R.string.intro_switch
     "sliders" -> R.string.intro_sliders
-    "glow_progress" -> R.string.intro_glow_progress
+    "progress_bar" -> R.string.intro_progress_bar
     "segment" -> R.string.intro_segment
     "message_input" -> R.string.intro_message_input
     "checkbox" -> R.string.intro_checkbox
@@ -130,5 +133,6 @@ internal fun catalogDescription(page: String): Int = when (page) {
     "effect_material" -> R.string.intro_effect_material
     "effect_shadow" -> R.string.intro_effect_shadow
     "effect_fusion" -> R.string.intro_effect_fusion
+    "effect_floating_panel" -> R.string.intro_effect_floating_panel
     else -> R.string.intro_settings
 }

@@ -35,7 +35,7 @@
    }
    ~~~
 
-   需要自动跟随宿主 `MaterialTheme` 时，可改为引入同版本的 `io.github.itoseo:coui-material3:<version>`，详见[接入 Material 3](../../README.md#接入-material-3)；需要 `CouiIcons` 时可额外添加同版本的 `io.github.itoseo:coui-icons:<version>`，见[图标用法](../components/icons.md)。
+   需要自动跟随宿主 `MaterialTheme` 时，可改为引入同版本的 `io.github.itoseo:coui-material3:<version>`，详见[接入 Material 3](../../README.md#接入-material-3)。`Icon` 由核心模块提供，需要 `CouiIcons` 预置图形时额外添加同版本的 `io.github.itoseo:coui-icons:<version>`。用法见[图标](../components/icons.md)。
 
 ### JitPack
 
@@ -52,7 +52,7 @@ maven {
 
 ~~~kotlin
 implementation("com.github.itoseo.coui-kit:coui:<version>")
-// 按需加入 Material 3 适配和图标
+// 按需加入 Material 3 适配和预置图标
 // implementation("com.github.itoseo.coui-kit:coui-material3:<version>")
 // implementation("com.github.itoseo.coui-kit:coui-icons:<version>")
 ~~~
@@ -108,7 +108,7 @@ implementation("com.github.itoseo.coui-kit:coui:<version>")
 
 - **API 31+**：普通控件、页面容器与顶栏容器；常驻 `SearchBar` 在 API 31–33 使用普通填色。
 - **API 33+**：渐进模糊、轮廓光、融球及菜单 Fast Kawase 模糊。
-- **API 34+**：浮动 `NavigationBar`、`Fab`、`TopAppBarButton`、展开式顶栏搜索、`ChipTab`、`SegmentedControl`、常驻 `SearchBar` 浮动材质与普通阴影。
+- **API 34+**：浮动 `NavigationBar`、`Fab`、`TopAppBarButton`、展开式顶栏搜索、`ChipTab`、常驻 `SearchBar` 浮动材质、透明模糊 `SegmentedControl` 与普通阴影。
 
 ## 显示第一个组件
 
@@ -177,7 +177,7 @@ fun PageContent(
 | --- | --- |
 | 依赖解析失败或 Compose 编译失败 | 检查 `settings.gradle.kts` 是否配置所选渠道的仓库、对应版本是否可下载，以及模块是否启用 `buildFeatures.compose`。源码接入时检查版本目录依赖、插件别名与 `DynamicAnimation` 解析版本。 |
 | 组件显示了，但背景材质不对或无模糊 | 核对设备系统版本（API 33+/34+）；确认背景源覆盖不透明内容且组件位于源节点**之外**；材质弹窗还须传入 `material` 与宿主窗口背景源。 |
-| 低版本设备调用高版本组件崩溃 | 确认调用 `Fab`、`NavigationBar`、`TopAppBarButton`、`ChipTab`、`SegmentedControl` 等 `@RequiresApi(34)` 入口前已判断 `Build.VERSION.SDK_INT >= 34`。 |
+| 低版本设备调用高版本组件崩溃 | 确认调用 `Fab`、`NavigationBar`、`TopAppBarButton`、`ChipTab` 等 `@RequiresApi(34)` 入口前已判断 `Build.VERSION.SDK_INT >= 34`；向 `Button` / `SegmentedControl` 传入非空 `backdrop` 前同样须判断，低版本均抛出 `IllegalStateException`。 |
 
 也可在 [Demo](demo.md) 中查看对应组件的完整运行示例。
 

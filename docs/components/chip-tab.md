@@ -37,7 +37,7 @@ fun CategoryChipTabExample(
 
 ## 添加前置独立动作（`leadingAction`）
 
-通过 `leadingAction` 配合 `ChipTabButton` 可在分类列表前放置独立图标按钮（例如打开分类管理菜单）：
+通过 `leadingAction` 配合 `ChipTabButton` 可在分类列表前放置独立图标按钮，例如打开分类管理菜单。示例使用核心的 `com.itos.coui.icon.Icon`，菜单矢量 `Icons.Default.Menu` 来自 `androidx.compose.material:material-icons-core`：
 
 ~~~kotlin
 @RequiresApi(34)
@@ -64,7 +64,7 @@ fun CategoryChipTabWithActionExample(
                 contentDescription = categoriesLabel,
                 backdrop = backdrop,
             ) {
-                Icon(Icons.Default.Menu, contentDescription = null)
+                Icon(imageVector = Icons.Default.Menu, contentDescription = null)
             }
         },
         leadingActionVisible = categoriesVisible,
@@ -73,7 +73,7 @@ fun CategoryChipTabWithActionExample(
 ~~~
 
 - **退场动画保持内容**：`leadingAction` 位于单选组之外。需要显隐动画时，请**保留 `leadingAction` lambda 内容，仅切换 `leadingActionVisible`**。
-- **内容色继承**：`ChipTabButton` 会向下提供适配当前明暗模式与启用态的内容色，示例中的 Material 3 `Icon` 可直接继承（使用示例中的图标需宿主声明 Material 3 图标依赖；若传入图标自身显式设置了 `tint`，以显式颜色优先）。
+- **内容色继承**：`ChipTabButton` 提供适配当前明暗模式与启用态的内容色。[COUI `Icon`](icons.md#基本显示) 默认继承该颜色，显式 `tint` 可覆盖。启用 [Material 3 适配](../guide/appearance.md#内容插槽与最小交互尺寸)后，槽位中的 Material 3 `Icon` 也可直接继承。
 
 ## 参数速查
 
@@ -93,7 +93,7 @@ fun CategoryChipTabWithActionExample(
 | `itemSpacing` | `8.dp` | 分类胶囊间距，必须为有限非负 `Dp`。 |
 | `animationLevel` | `1` | 横向滚动物理动画等级，范围 `1..4`（`1` 最明显，`4` 最弱）。 |
 | `contentColor` / `disabledContentColor` | `CouiChipTabDefaults.contentColor(...)` | 正常态和禁用态前景色。传入 `Color.Unspecified` 时继承当前内容色。禁用项统一取 `disabledContentColor`。 |
-| `textStyle` | `CouiChipTabDefaults.themeTextStyle()` | 文字排版样式（可选 M3 适配仅接入 `labelLarge` 字体族，保留 `14.sp` 字号与 `Medium` 字重；显式传入则完整覆盖）。 |
+| `textStyle` | `rememberCouiTextStyle(CouiTextKind.Chip)` | 与 [Chip](chip.md) 共用 14 sp、Medium 字重的排版预设。M3 适配沿用 `labelLarge` 字体族。显式传入样式可完整覆盖。 |
 | `contourGlowEnabled` | `LocalCouiContourGlowEnabled.current` | 是否启用边缘轮廓光效。 |
 | `renderers` | 自动按 `items.key` 创建 | 各个 `ChipTab` 对应的 `CouiFloatingRenderer` 列表；显式传入时数量须与 `items` 一致且实例不可重复。 |
 | `selectedColor` | `null` | 可选选中背景色；省略或传 `null` 时使用中性玻璃材质。 |

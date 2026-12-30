@@ -4,6 +4,119 @@
 
 - **版本规则**：从 `17.0.0` 起，前两位跟随参考的 ColorOS 系统基线（如 `17.0`、`17.1`），第三位为该基线下的库正式版序号（同步发布至 Maven Central 与 JitPack）；正式版之间的高频预览使用下一正式版的 `-alphaN` 后缀（仅发布至 JitPack）。`coui`、`coui-material3` 与 `coui-icons` 始终同版本同步发布。
 
+## [17.0.3] - 2026-12-30
+
+以下为相对 `17.0.2` 的全部库模块变更。
+
+### 新增与改进
+
+- 新增独立文字标签 `Chip`，支持前置图标、自定义内容、形状及拖动回弹。
+- 新增 `CouiTextKind.Chip`，与 `ChipTab` 共用文字预设。
+- 新增双端滑动条 `RangeSlider`，支持连续调节、分段吸附、惯性滑动、最小间距及越界回弹。
+- 新增 `BottomSheet` 居中显示模式，支持通过 `placement = CouiDialogPlacement.Center` 适配大屏设备。
+- 优化 `BottomSheet` 下拉关闭手势，下移距离不足面板高度的 20% 时松手自动回弹，避免短距离甩动误关。
+- 优化 `SegmentedControl` 普通填色模式的底轨配色，使其跟随当前主题。
+- 统一 `CollapsingTopAppBar` 搜索式顶栏与 `LargeTopAppBar` 的展开标题位置。
+- 修复拖动按钮及悬浮控件时，停顿或松手可能带动页面滚动的问题。
+
+### 升级说明
+
+- 对 `CouiTextKind` 使用穷举 `when` 的调用方需补充 `Chip` 分支。
+- 请重新编译调用 `BottomSheet` 的模块。原先在括号内按位置传入末尾 `content` 的调用，请改用具名参数或尾随 Lambda。
+- `17.0.3` 通过 Maven Central 与 JitPack 同步发布，核心库坐标分别为 `io.github.itoseo:coui:17.0.3` 与 `com.github.itoseo.coui-kit:coui:17.0.3`，请将使用的 COUI 模块统一升级至同一渠道的 `17.0.3`。
+
+## [17.0.3-alpha2] - 2026-12-22
+
+### 新增与改进
+
+- 新增 [`BottomSheet` 居中显示](docs/components/bottom-sheet.md#显示位置)，大屏设备推荐传入 `placement = CouiDialogPlacement.Center`，面板默认仍贴底。
+- 优化贴底和居中面板的下拉关闭手势，松手时下移不足面板高度的 20% 会回弹，避免短距离甩动误关。
+
+### 升级说明
+
+- 升级后请重新编译调用 `BottomSheet` 的模块，原先在括号内按位置传入末尾 `content` 的调用请改用具名参数或尾随 Lambda。
+- `17.0.3-alpha2` 仅通过 [JitPack](docs/guide/getting-started.md#jitpack) 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:17.0.3-alpha2`，`coui-material3` 和 `coui-icons` 请同步升级到同一版本。
+
+## [17.0.3-alpha1] - 2026-12-22
+
+### 新增与改进
+
+- 新增独立操作标签 [`Chip`](docs/components/chip.md)，支持前置图标、自定义内容和拖动回弹，默认使用平滑胶囊，可通过 `shape` 自定义轮廓。
+- 新增 `CouiTextKind.Chip`，与 `ChipTab` 共用 14 sp 中等字重的单行文字预设。
+- 优化 [`SegmentedControl`](docs/components/segmented-control.md) 普通填色模式的底轨配色，跟随主题 `onSurface` 并保留原有透明度。
+- 修复拖动按钮和悬浮控件时，停顿或松手可能带动页面滚动的问题。
+
+### 升级说明
+
+- 对 `CouiTextKind` 使用穷举 `when` 的调用方需补充 `Chip` 分支。
+- `17.0.3-alpha1` 仅通过 [JitPack](docs/guide/getting-started.md#jitpack) 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:17.0.3-alpha1`，`coui-material3` 和 `coui-icons` 请同步升级到同一版本。
+
+## [17.0.2] - 2026-12-22
+
+以下为相对 `17.0.1` 的全部库模块变更。
+
+### 新增与改进
+
+- 新增 `NavigationBar` 拖动切换标签时的触感反馈，默认开启，可通过 `hapticFeedbackEnabled = false` 关闭。
+- 新增 `NavigationBar` 选中胶囊，设置 `showSelectionIndicator = true` 开启，传入 `pagerState` 后可跟随页面滑动、惯性滚动与回弹。
+- 新增 `NavigationBar` 纯图标模式，设置 `showLabels = false` 后居中显示 `26.dp` 图标，并保留标题作为无障碍描述（#52）。
+- 新增 `Slider` 触感反馈开关，设置 `hapticEnabled = false` 可关闭滑动、边界与分段吸附反馈（#54）。
+- 修复底栏拖动预选后取消手势仍可能触发切页的问题。
+- 新增 `CouiColorScheme.barMaterialBase`，供顶栏按钮、搜索框、底栏胶囊、透明附件和悬浮操作栏共用材质底色。
+- 优化 M3 深色模式下的悬浮组件配色，保留主题色相，改善关闭轮廓光时组件边界与背景难以区分的问题。
+
+### 升级说明
+
+- `17.0.2` 通过 Maven Central 与 JitPack 同步发布，核心库坐标分别为 `io.github.itoseo:coui:17.0.2` 与 `com.github.itoseo.coui-kit:coui:17.0.2`，请将使用的 COUI 模块统一升级至同一渠道的 `17.0.2`。
+
+## [17.0.2-alpha2] - 2026-12-16
+
+### 升级说明
+
+- 相比 `17.0.2-alpha1`，三个库模块的源码和公开 API 均未变化，现有应用无需迁移。
+- `17.0.2-alpha2` 仅通过 [JitPack](docs/guide/getting-started.md#jitpack) 发布，使用时请将 `coui`、`coui-material3` 和 `coui-icons` 保持在同一版本。
+
+## [17.0.2-alpha1] - 2026-12-15
+
+### 新增与改进
+
+- 新增 [`NavigationBar`](docs/components/navigation-bar.md) 拖动切换标签时的触感反馈，默认开启，可通过 `hapticFeedbackEnabled = false` 关闭。
+- 新增 `NavigationBar` 选中胶囊指示器，默认关闭，设置 `showSelectionIndicator = true` 后可通过 `pagerState` 跟随 `HorizontalPager` 的滑动、惯性与回弹。
+- 新增 `NavigationBar` 纯图标模式，设置 `showLabels = false` 后隐藏标题并居中显示 `26.dp` 图标，保留标题作为无障碍描述（#52）。
+- 新增 [`Slider`](docs/components/slider.md) 触感反馈开关，设置 `hapticEnabled = false` 可关闭滑动、边界与分段吸附的触感反馈（#54）。
+- 修复 `NavigationBar` 拖动预选后取消手势仍可能触发切页的问题。
+
+### 升级说明
+
+- 升级后请重新编译宿主模块，若原先在括号内按位置传入末尾回调，请改用具名参数 `onSelection` 或 `onValueChangeFinished`。
+- `17.0.2-alpha1` 仅通过 [JitPack](docs/guide/getting-started.md#jitpack) 发布，核心库坐标为 `com.github.itoseo.coui-kit:coui:17.0.2-alpha1`，`coui-material3` 和 `coui-icons` 请同步升级到同一版本。
+
+## [17.0.1] - 2026-12-12
+
+以下为相对 `17.0.0` 的全部库模块变更（包含 `17.0.1-alpha1` 的浮动表面渲染优化）。
+
+### 新增与改进
+
+- 新增跟随主题的通用进度条 [`ProgressBar`](docs/components/progress-bar.md)（Android 13 / API 33+）及 `CouiProgressBarDefaults`，支持缓冲进度、自定义轨道粗细和跟手光，可分别开关按压背景展开和播放锥光，锥光着色器按需首次开启时懒编译；同时修复点击进度条跳转到位后进度头可能短暂闪回原位置的问题（#50）。
+- 新增单主体玻璃面板便捷入口 `Modifier.couiGlassPanel`（Android 14 / API 34+）及 `CouiGlassPanelDefaults`，复用浮动表面并统一内容裁剪与材质圆角参数，修正胶囊投影并分别调校深浅色轮廓光（#51）。[浮动表面](docs/effects/floating-surfaces.md#玻璃面板便捷入口)
+- 新增公开图标组件 `com.itos.coui.icon.Icon`（支持 `ImageVector`、`Painter`、`ImageBitmap`，默认着色取 `CouiTheme.contentColor`，传 `Color.Unspecified` 保留原色），并同步公开 `CouiTheme.contentColor`。[图标](docs/components/icons.md)
+- 重构 `com.itos.coui.button.Button` 主入口为带 `contentPadding` 与尾随 `RowScope` 内容槽的签名，新增 `CouiTextKind.Button` 与 `CouiButtonDefaults.textStyle()` 统一按钮与弹窗操作排版，保留原 `text` 重载并标记 `@Deprecated` 过渡（#46）。[按钮](docs/components/button.md)
+- 下调 `SegmentedControl` 普通填色分支的最低系统要求至 Android 12（API 31+），隔离低版本冗余图层与 Shader 符号；传入 `backdrop` 的透明模糊模式仍要求 Android 14（API 34+）（#47）。[分段选择器](docs/components/segmented-control.md)
+- 修复 120Hz 高刷设备上 `CouiSpring` 隔帧掉至 60fps 的问题，并缓存 `Switch` 拇指画笔与阴影配置（#48）。
+- 修复 `CollapsingTopAppBar` 在搜索期间向下滚动正文后取消导致的顶栏误展开、渐进模糊消失及 `SearchBar` 投影闪跳问题：新增 `rememberCouiCollapsingAppBarState(scrollState: ScrollableState)` 与 `CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrollState: ScrollableState)` 重载。[折叠顶栏](docs/components/collapsing-app-bar.md)
+- 修复多窗口 / 小窗模式下 `CouiTopAppBarDefaults.windowInsets` 与 `CollapsingTopAppBar` 在 IME 动画帧丢失状态栏占位的问题。
+- 优化 Android 14 及以上版本的浮动表面渲染性能，跳过采样范围外的上游图层，并复用多处使用的光晕与无模糊材质滤镜输出（#44）。[浮动表面](docs/effects/floating-surfaces.md)
+- 优化 `BottomSheet` 展开首帧开销，按预设复用面板与 `TopAppBarButton` 的轮廓着色器程序，并跳过 `ChipTab` 初始态空转动画。
+- 优化 `Menu` 内光晕衰减曲线、浅色模式亮底描边参考色与侧边渐隐表现，减轻竖边残留亮线。
+
+### 升级说明
+
+- 无破坏性变更，从 `17.0.0` 或 `17.0.1-alpha1` 升级可直接更新版本号并重新编译宿主模块。
+- `Button(text = ...)` 已弃用，迁移至尾随 `RowScope` 内容槽主入口时，纯文字可使用 `com.itos.coui.text.Text(text = ..., kind = CouiTextKind.Button)` 或 Material 3 `Text`，纯图标正圆按钮可传 `contentPadding = PaddingValues(0.dp)`。
+- `ConicGlowProgressBar` 和 `CouiConicProgressDefaults` 已弃用，旧入口保留整条增高效果，迁移到 [`ProgressBar`](docs/components/progress-bar.md#流体云媒体卡片与两侧时间) 时可用 `showConicLight = true` 和 `dark = true` 启用深色歌曲卡片样式。
+- 折叠顶栏搭配 `SearchBar` 且允许在搜索期间滚动正文时，建议改用传入 `scrollState: ScrollableState` 的重载。
+- `17.0.1` 通过 Maven Central 与 JitPack 同步发布，坐标分别为 `io.github.itoseo:coui:17.0.1` 与 `com.github.itoseo.coui-kit:coui:17.0.1`；使用 `coui-material3` 或 `coui-icons` 时请同步升级至同渠道 `17.0.1`。
+
 ## [17.0.1-alpha1] - 2026-12-07
 
 ### 新增与改进
@@ -64,7 +177,7 @@
 
 ### 新增与改进
 
-- 新增流体云锥光进度条 `ConicGlowProgressBar`（Android 13 / API 33+），支持只读展示、禁用态区分、点击弹簧跳转、慢拖松手与快甩惯性提交，以及随轨道同步横移的可选时间文案（`elapsedText`、`durationText`）；同步公开 `CouiConicProgressDefaults` 外观预设与独立绘制器 `CouiConicProgressRenderer`（支持提前捕获 `RuntimeShader` 初始化失败），并更新对应文档与 `coui-kit` 外部接入 Skill。[锥光进度条](docs/components/conic-glow-progress-bar.md)
+- 新增流体云锥光进度条 `ConicGlowProgressBar`（Android 13 / API 33+），支持只读展示、禁用态区分、点击弹簧跳转、慢拖松手与快甩惯性提交，以及随轨道同步横移的可选时间文案（`elapsedText`、`durationText`）；同步公开 `CouiConicProgressDefaults` 外观预设与独立绘制器 `CouiConicProgressRenderer`（支持提前捕获 `RuntimeShader` 初始化失败），并更新对应文档与 `coui-kit` 外部接入 Skill。[锥光进度条](docs/components/progress-bar.md#流体云媒体卡片与两侧时间)
 - 修复 `CouiOverscrollEffect` 在 ColorOS 像素拼接长截图下的越界回弹干扰：识别长截图注入的专用触摸来源后停止旧回弹并清除显示位移，使长截图手势及松手惯性正常滚动至内容边界而不触发越界回弹，下一次常规输入自动恢复。[边界回弹](docs/effects/overscroll.md)
 
 ### 升级说明

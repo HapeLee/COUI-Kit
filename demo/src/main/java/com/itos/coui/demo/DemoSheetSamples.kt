@@ -1,13 +1,10 @@
 package com.itos.coui.demo
 
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -15,13 +12,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiDialogMaterial
+import com.itos.coui.dialog.CouiDialogPlacement
 import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.Menu
@@ -36,13 +36,15 @@ import com.itos.coui.sheet.CouiSheetDefaults
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
-import com.itos.coui.theme.LocalCouiContentColor
 import java.time.LocalTime
 import java.util.Locale
 
 @Composable
 internal fun SheetSamples(dark: Boolean) {
     var blurEnabled by rememberSaveable { mutableStateOf(true) }
+    var centerOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val centered = centerOverride ?: (LocalWindowInfo.current.containerDpSize.width >= 600.dp)
+    val placement = if (centered) CouiDialogPlacement.Center else CouiDialogPlacement.Bottom
     val windowBackdrop = rememberCouiWindowBackdrop()
     val supportsBlur = CouiDialogDefaults.isMaterialSupported()
     val blurAvailable = supportsBlur && windowBackdrop != null
@@ -62,11 +64,17 @@ internal fun SheetSamples(dark: Boolean) {
     }
     val material = if (blurAvailable && blurEnabled) CouiSheetDefaults.material(dark) else null
 
-    Group { blurControl() }
-    AlarmSheetSample(dark, material)
+    Group {
+        blurControl()
+        Divider()
+        DemoSwitchPreference(title = stringResource(R.string.sheet_centered), checked = centered,
+            onCheckedChange = { centerOverride = it })
+    }
+    AlarmSheetSample(dark, material, placement)
     HalfSheetSample(
         dark = dark,
         material = material,
+        placement = placement,
         blurAvailable = blurAvailable,
         blurEnabled = blurAvailable && blurEnabled,
         onToggleBlur = { blurEnabled = !blurEnabled },
@@ -84,7 +92,7 @@ internal fun SheetSamples(dark: Boolean) {
 }
 
 @Composable
-private fun AlarmSheetSample(dark: Boolean, material: CouiDialogMaterial?) {
+private fun AlarmSheetSample(dark: Boolean, material: CouiDialogMaterial?, placement: CouiDialogPlacement) {
     val visible = rememberSaveable { mutableStateOf(false) }
     var draftTime by rememberSaveable { mutableIntStateOf(0) }
     var alarmOptions by rememberSaveable(stateSaver = DemoAlarmOptions.Saver) { mutableStateOf(DemoAlarmOptions()) }
@@ -95,7 +103,8 @@ private fun AlarmSheetSample(dark: Boolean, material: CouiDialogMaterial?) {
         SheetEntry(
             title = stringResource(R.string.sheet_alarm),
             dark = dark,
-            icon = { Icon(CouiIcons.Filled.Add, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface) },
+            icon = { Icon(modifier = Modifier.size(24.dp), imageVector = CouiIcons.Filled.Add,
+                contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
             isOpen = { visible.value },
             onClick = {
                 val now = LocalTime.now()
@@ -111,6 +120,7 @@ private fun AlarmSheetSample(dark: Boolean, material: CouiDialogMaterial?) {
 
     BottomSheet(
         visible = visible,
+        placement = placement,
         sheetHeight = LocalConfiguration.current.screenHeightDp.dp,
         colors = CouiDialogDefaults.themeColors(dark).copy(surface = if (dark) Color(0xFF1E1E1E) else Color(0xFFF0F1F2)),
         material = material,
@@ -139,6 +149,7 @@ private fun AlarmSheetSample(dark: Boolean, material: CouiDialogMaterial?) {
 private fun HalfSheetSample(
     dark: Boolean,
     material: CouiDialogMaterial?,
+    placement: CouiDialogPlacement,
     blurAvailable: Boolean,
     blurEnabled: Boolean,
     onToggleBlur: () -> Unit,
@@ -163,6 +174,7 @@ private fun HalfSheetSample(
 
     BottomSheet(
         visible = visible,
+        placement = placement,
         sheetHeight = LocalConfiguration.current.screenHeightDp.dp / 2,
         showDragHandle = true,
         material = material,
@@ -174,8 +186,8 @@ private fun HalfSheetSample(
         trailingButton = CouiSheetButton(
             onClick = { menuExpanded = true },
             icon = {
-                Icon(CouiIcons.Outlined.More, stringResource(R.string.sheet_more_actions),
-                    Modifier.size(24.dp), tint = LocalCouiContentColor.current)
+                Icon(modifier = Modifier.size(24.dp), imageVector = CouiIcons.Outlined.More,
+                    contentDescription = stringResource(R.string.sheet_more_actions))
             },
             popupContent = {
                 HalfSheetMoreMenu(
@@ -193,22 +205,17 @@ private fun HalfSheetSample(
         Group(footer = stringResource(R.string.sheet_half_usage)) {
             blurControl()
             Divider()
-            if (Build.VERSION.SDK_INT >= 34) {
-                var selected by rememberSaveable { mutableIntStateOf(0) }
-                SegmentedControl(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                    labels = listOf(
-                        stringResource(R.string.segment_all),
-                        stringResource(R.string.segment_current_week),
-                        stringResource(R.string.segment_not_scheduled),
-                    ),
-                    selectedIndex = selected,
-                    onSelected = { selected = it },
-                )
-            } else {
-                Text(stringResource(R.string.requires_api_34), Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            var selected by rememberSaveable { mutableIntStateOf(0) }
+            SegmentedControl(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                labels = listOf(
+                    stringResource(R.string.segment_all),
+                    stringResource(R.string.segment_current_week),
+                    stringResource(R.string.segment_not_scheduled),
+                ),
+                selectedIndex = selected,
+                onSelected = { selected = it },
+            )
         }
     }
 }
@@ -223,6 +230,12 @@ private fun HalfSheetMoreMenu(
     onToggleBlur: () -> Unit,
     onClose: () -> Unit,
 ) {
+    // 首次点击才装配菜单。此后保留它，以便完成退场并记住本次面板里的选中项。
+    var opened by remember { mutableStateOf(expanded) }
+    if (!opened) {
+        if (!expanded) return
+        SideEffect { opened = true }
+    }
     var selectedItem by remember { mutableIntStateOf(1) }
     Menu(
         expanded = expanded,

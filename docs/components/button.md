@@ -7,7 +7,7 @@
 
 ## 基本用法
 
-省略 `dark`、`colors` 与 `backdrop` 即可跟随当前 `CouiTheme`（含 `coui-material3` 的 `controlAccent` 与字体族）。启用 Material 3 适配时，槽位内直接放置 M3 `Text` / `Icon` 即可自动继承按钮内容色与按钮排版；纯原生主题可使用 `com.itos.coui.text.Text(..., kind = CouiTextKind.Button)`（自带居中与最多 2 行省略）或读取 `LocalCouiContentColor` / `LocalCouiTextStyle`：
+省略 `dark`、`colors` 与 `backdrop` 即可跟随当前 `CouiTheme`（含 `coui-material3` 的 `controlAccent` 与字体族）。槽位内的 [COUI `Icon`](icons.md#基本显示) 自动继承按钮内容色，文字可使用 `com.itos.coui.text.Text(text = ..., kind = CouiTextKind.Button)`（自带居中与最多 2 行省略）。启用 Material 3 适配时，槽位内的 M3 `Text` / `Icon` 也可继承按钮内容色与文字排版：
 
 ~~~kotlin
 // 默认次按钮
@@ -69,7 +69,7 @@ Button(
 
 ### 纯图标正圆、胶囊与图标加文字
 
-纯图标正圆或紧凑胶囊按钮需传入 `contentPadding = PaddingValues(0.dp)`，避免默认水平 `12.dp` 内边距撑宽 `44.dp` 正圆或在更小尺寸下挤压图标，并为图标提供无障碍 `contentDescription`；图标与文字并排时图标的 `contentDescription` 传 `null`：
+以下示例使用 `com.itos.coui.icon.Icon`。纯图标正圆或紧凑胶囊按钮需传入 `contentPadding = PaddingValues(0.dp)`，避免默认水平 `12.dp` 内边距撑宽 `44.dp` 正圆或在更小尺寸下挤压图标，并为图标提供无障碍 `contentDescription`。图标与文字并排时将图标的 `contentDescription` 设为 `null`：
 
 ~~~kotlin
 // 默认 44.dp × 44.dp 正圆纯图标按钮（传 PaddingValues(0.dp) 保持等宽高正圆）
@@ -78,7 +78,7 @@ Button(
     style = if (active) CouiButtonStyle.Primary else CouiButtonStyle.Secondary,
     contentPadding = PaddingValues(0.dp),
 ) {
-    Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(20.dp))
+    Icon(modifier = Modifier.size(20.dp), imageVector = icon, contentDescription = label)
 }
 
 // 图标 + 文字组合按钮
@@ -87,7 +87,7 @@ Button(
     onClick = onShare,
     style = CouiButtonStyle.Primary,
 ) {
-    Icon(imageVector = shareIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+    Icon(modifier = Modifier.size(18.dp), imageVector = shareIcon, contentDescription = null)
     Spacer(Modifier.width(6.dp))
     Text(shareLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
@@ -198,7 +198,7 @@ Box(Modifier.fillMaxWidth()) {
 - **严禁自采样**：传入的 `backdrop` 必须是不含本按钮的不透明 SDR 兄弟节点，禁止把 `.couiBackdrop(backdrop)` 挂在包含按钮自身的父容器上。
 - **与 M3 重名**：同文件同时使用 Material 3 的 `Button` 时，使用 `import com.itos.coui.button.Button as CouiButton`。
 - **外部裁剪与形变**：按钮按压拖拽时有轻微位移与缩放，放入带 `clip` 的容器时保留适当内边距，避免形变边缘被硬切。
-- **拖拽与页面滚动**：在可滚动页面内按住按钮拖拽超过系统触摸阈值时，按钮会接管移动以完成形变并阻止页面上下滚动（同时取消本次点击）；按钮外空白区域仍可正常滚动，宿主无需额外禁滚。
+- 按住按钮**拖动达到系统触摸阈值**后，按钮取消本次点击并接管手势，直到抬手或取消。中途停顿或松手时，页面保持原位。从按钮外的空白处起手仍可正常滚动。
 - **自定义尺寸**：默认 `defaultMinSize(44.dp, 44.dp)`，显式传约束（如 `Modifier.widthIn(min = 80.dp)` 或 `Modifier.size(...)`）时服从外层约束。
 
 ## 源码与完整示例
